@@ -9,18 +9,84 @@ const roomScreen = document.querySelector('#room-screen');
 const smoothieScreen = document.querySelector('#smoothie-screen');
 const stickersScreen = document.querySelector('#stickers-screen');
 const interactButton = document.querySelector('#interact-button');
-const doozieArt = document.querySelector('#doozie-art');
-const puggieArt = document.querySelector('#puggie-art');
-const roomCharacterSources = {
-  dreampup: 'https://www.dreamworks.com/storage/cms-uploads/dreampup-hero2.png',
-  boxpup: 'https://www.dreamworks.com/storage/cms-uploads/boxpup-hero.png',
-  seaquin: 'https://www.dreamworks.com/storage/cms-uploads/seaquin-hero2.png',
-  creampup: 'https://www.dreamworks.com/storage/cms-uploads/creampup-hero.png',
-  swaggywaggy: 'https://www.dreamworks.com/storage/cms-uploads/swaggywaggy-hero2.png',
-  gamepup: 'https://www.dreamworks.com/storage/cms-uploads/gamepup-hero2.png',
-  pixiepup: 'https://www.dreamworks.com/storage/cms-uploads/pixiepup-hero2.png',
-};
-const roomCharacterImages = new Map([['doozie', doozieArt]]);
+const repeatButton = document.querySelector('#repeat-button');
+
+const asset = (path) => `./assets/${path}`;
+
+function loadImage(src) {
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  return image;
+}
+
+const characterImages = Object.fromEntries(
+  ['doozie', 'puggie', 'cremita', 'perricaja', 'ensueno', 'brillo-de-mar', 'musican', 'pixelin', 'hada-canina']
+    .map((name) => [name, loadImage(asset(`personajes/${name}.png`))]),
+);
+const objectImages = new Map();
+
+function objectImage(name) {
+  if (!objectImages.has(name)) objectImages.set(name, loadImage(asset(`objetos/${name}.png`)));
+  return objectImages.get(name);
+}
+
+const sounds = new Map(
+  ['toque', 'pop', 'pegatina', 'mezclar', 'puerta', 'celebracion', 'logro'].map((name) => {
+    const audio = new Audio(asset(`sonidos/${name}.mp3`));
+    audio.preload = 'auto';
+    return [name, audio];
+  }),
+);
+
+function playSound(name) {
+  const base = sounds.get(name);
+  if (!base) return;
+  const sound = base.cloneNode();
+  sound.volume = name === 'toque' ? 0.45 : 0.7;
+  sound.play().catch(() => {});
+}
+
+// Only on-device voices: online voices would send the game text to an outside server.
+const preferredSpeechLangs = ['es-mx', 'es-us', 'es-419'];
+let spanishVoice = null;
+let lastSpoken = '';
+
+function chooseVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const rank = (voice) => {
+    const index = preferredSpeechLangs.indexOf(voice.lang.toLowerCase().replace('_', '-'));
+    return index === -1 ? preferredSpeechLangs.length : index;
+  };
+  spanishVoice = speechSynthesis.getVoices()
+    .filter((voice) => voice.localService && voice.lang.toLowerCase().startsWith('es'))
+    .sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  repeatButton.hidden = !spanishVoice;
+}
+
+function say(text) {
+  lastSpoken = text;
+  if (!spanishVoice) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = spanishVoice;
+  utterance.lang = spanishVoice.lang;
+  utterance.rate = 0.92;
+  utterance.pitch = 1.1;
+  speechSynthesis.speak(utterance);
+}
+
+chooseVoice();
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', chooseVoice);
+repeatButton.addEventListener('click', () => say(lastSpoken || gameMessage.textContent));
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const sound = button.dataset.sound ?? 'toque';
+  if (sound !== 'none') playSound(sound);
+});
+
 const roomTitle = document.querySelector('#room-title');
 const roomFloor = document.querySelector('#room-floor');
 const roomDescription = document.querySelector('#room-description');
@@ -31,11 +97,11 @@ const keys = new Set();
 const puggie = { x: 475, y: 478, speed: 225, facing: 1 };
 const roomData = [
   {
-    id: 'sweet-dream', name: 'Zona de los dulces sueños', floor: 'Último piso · DreamPup', icon: '🌙', character: 'dreampup',
+    id: 'sweet-dream', name: 'Zona de los dulces sueños', floor: 'Último piso · Ensueño', icon: '🌙', character: 'ensueno',
     description: 'Una habitación suave y estrellada para contar cuentos, soñar y volar en una cama mágica.',
     wall: '#d9d0f2', floorColor: '#b8a4d9', accent: '#8066ae',
     props: [
-      { id: 'dream-bed', label: 'la cama voladora y esponjosa de DreamPup', short: 'CAMA VOLADORA', kind: 'bed', x: 270, y: 438, radius: 115, bounds: [155, 345, 385, 510] },
+      { id: 'dream-bed', label: 'la cama voladora y esponjosa de Ensueño', short: 'CAMA VOLADORA', kind: 'bed', x: 270, y: 438, radius: 115, bounds: [155, 345, 385, 510] },
       { id: 'storybook', label: 'el estante de cuentos para dormir', short: 'CUENTOS', kind: 'books', x: 690, y: 434, radius: 112, bounds: [615, 345, 785, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
@@ -51,58 +117,58 @@ const roomData = [
     ],
   },
   {
-    id: 'craft', name: 'Zona de manualidades', floor: 'Piso de arriba · BoxPup', icon: '🎨', character: 'boxpup',
+    id: 'craft', name: 'Zona de manualidades', floor: 'Piso de arriba · Perricaja', icon: '🎨', character: 'perricaja',
     description: 'Hay tarros de pegatinas, papeles de colores y una mesa lista para crear.',
     wall: '#cfeef0', floorColor: '#a7d1d2', accent: '#448f97',
     props: [
-      { id: 'craft', label: 'la mesa de manualidades de BoxPup', short: 'MESA DE ARTE', kind: 'craft', x: 310, y: 440, radius: 115, bounds: [195, 348, 425, 510] },
+      { id: 'craft', label: 'la mesa de manualidades de Perricaja', short: 'MESA DE ARTE', kind: 'craft', x: 310, y: 440, radius: 115, bounds: [195, 348, 425, 510] },
       { id: 'craft-shelf', label: 'el estante de pegatinas y pompones', short: 'PEGATINAS', kind: 'shelf', x: 690, y: 440, radius: 112, bounds: [610, 345, 780, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
   },
   {
-    id: 'bubble', name: 'Zona de burbujas', floor: 'Piso de arriba · Seaquin', icon: '🫧', character: 'seaquin',
+    id: 'bubble', name: 'Zona de burbujas', floor: 'Torre de la casita · Brillo de mar', icon: '🫧', character: 'brillo-de-mar',
     description: 'Una sala de chapoteo con una bañera en forma de concha y tesoros marinos brillantes.',
     wall: '#bfeaf2', floorColor: '#84cbd5', accent: '#348e9c',
     props: [
-      { id: 'bubble-tub', label: 'la bañera de burbujas de Seaquin', short: 'BAÑERA', kind: 'tub', x: 300, y: 440, radius: 116, bounds: [180, 345, 425, 510] },
+      { id: 'bubble-tub', label: 'la bañera de burbujas de Brillo de mar', short: 'BAÑERA', kind: 'tub', x: 300, y: 440, radius: 116, bounds: [180, 345, 425, 510] },
       { id: 'shell-mirror', label: 'el espejo con forma de concha', short: 'ESPEJO CONCHA', kind: 'mirror', x: 690, y: 440, radius: 112, bounds: [605, 345, 785, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
   },
   {
-    id: 'yummy', name: 'Zona deliciosa', floor: 'Piso de abajo · CreamPup', icon: '🍓', character: 'creampup',
-    description: 'La cocina de CreamPup está llena de frutas coloridas y cosas ricas para preparar.',
+    id: 'yummy', name: 'Zona deliciosa', floor: 'Piso de abajo · Cremita', icon: '🍓', character: 'cremita',
+    description: 'La cocina de Cremita está llena de frutas coloridas y cosas ricas para preparar.',
     wall: '#ffe6cb', floorColor: '#edc59d', accent: '#bc7655',
     props: [
-      { id: 'smoothie', label: 'la batidora de CreamPup', short: 'BATIDORA', kind: 'blender', x: 290, y: 440, radius: 115, bounds: [175, 345, 405, 510] },
+      { id: 'smoothie', label: 'la batidora de Cremita', short: 'BATIDORA', kind: 'blender', x: 290, y: 440, radius: 115, bounds: [175, 345, 405, 510] },
       { id: 'fruit-shelf', label: 'el estante de las frutas', short: 'FRUTAS', kind: 'shelf', x: 690, y: 440, radius: 112, bounds: [610, 345, 785, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
   },
   {
-    id: 'boogie', name: 'Zona de baile', floor: 'Piso de abajo · Swaggy Waggy', icon: '🎵', character: 'swaggywaggy',
-    description: 'El rincón musical de Swaggy es perfecto para moverse y bailar un poquito.',
+    id: 'boogie', name: 'Zona de baile', floor: 'Piso de abajo · Musican', icon: '🎵', character: 'musican',
+    description: 'El rincón musical de Musican es perfecto para moverse y bailar un poquito.',
     wall: '#e4d8f4', floorColor: '#bdb0dc', accent: '#705894',
     props: [
-      { id: 'radio', label: 'el reproductor de música de Swaggy Waggy', short: 'MÚSICA', kind: 'radio', x: 320, y: 440, radius: 115, bounds: [205, 345, 435, 510] },
+      { id: 'radio', label: 'el reproductor de música de Musican', short: 'MÚSICA', kind: 'radio', x: 320, y: 440, radius: 115, bounds: [205, 345, 435, 510] },
       { id: 'xylophone', label: 'el sofá xilófono de arcoíris', short: 'SOFÁ XILÓFONO', kind: 'music', x: 690, y: 440, radius: 112, bounds: [610, 345, 785, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
   },
   {
-    id: 'game', name: 'Zona de juegos', floor: 'Cola de la casita · GamePup', icon: '🎮', character: 'gamepup',
-    description: 'La sala de juegos de GamePup está llena de botones, niveles imaginarios y sorpresas.',
+    id: 'game', name: 'Zona de juegos', floor: 'Cola de la casita · Pixelín', icon: '🎮', character: 'pixelin',
+    description: 'La sala de juegos de Pixelín está llena de botones, niveles imaginarios y sorpresas.',
     wall: '#d6e8fa', floorColor: '#abc8e4', accent: '#577eac',
     props: [
-      { id: 'controller', label: 'el mando gigante de GamePup', short: 'MANDO DE JUEGO', kind: 'controller', x: 300, y: 440, radius: 115, bounds: [185, 345, 415, 510] },
+      { id: 'controller', label: 'el mando gigante de Pixelín', short: 'MANDO DE JUEGO', kind: 'controller', x: 300, y: 440, radius: 115, bounds: [185, 345, 415, 510] },
       { id: 'game-screen', label: 'la pantalla de juegos imaginarios', short: 'PANTALLA DE JUEGO', kind: 'screen', x: 690, y: 440, radius: 112, bounds: [610, 345, 785, 510] },
       { id: 'elevator', label: 'el Perriascensor', short: 'PERRIASCENSOR', kind: 'door', x: 890, y: 438, radius: 100, bounds: [825, 345, 950, 510] },
     ],
   },
   {
-    id: 'puppy-patch', name: 'Jardín de los cachorros', floor: 'Exterior · PixiePup', icon: '🌼', character: 'pixiepup',
-    description: 'El jardín de PixiePup tiene flores amigables, una regadera y mucho espacio para crecer.',
+    id: 'puppy-patch', name: 'Jardín de los cachorros', floor: 'Exterior · Hada Canina', icon: '🌼', character: 'hada-canina',
+    description: 'El jardín de Hada Canina tiene flores amigables, una regadera y mucho espacio para crecer.',
     wall: '#dff0d0', floorColor: '#a8d384', accent: '#5f9855', outdoors: true,
     props: [
       { id: 'garden', label: 'el jardín de flores cantoras', short: 'JARDÍN DE FLORES', kind: 'garden', x: 300, y: 440, radius: 115, bounds: [185, 345, 415, 510] },
@@ -117,8 +183,9 @@ let exploreView = 'map';
 let currentRoom = roomData[0];
 let walkTarget = null;
 let targetProp = null;
+let hintedProp = null;
 let smoothieIngredients = [];
-let selectedSticker = '⭐';
+let selectedSticker = { image: 'estrella', name: 'estrella' };
 let gardenBlooms = 0;
 let bubbleCount = 0;
 let danceUntil = 0;
@@ -128,17 +195,9 @@ let previousFrame = 0;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const activeProps = () => currentRoom?.props ?? [];
 
-function getRoomCharacter(key) {
-  if (roomCharacterImages.has(key)) return roomCharacterImages.get(key);
-  const image = new Image();
-  image.decoding = 'async';
-  image.src = roomCharacterSources[key];
-  roomCharacterImages.set(key, image);
-  return image;
-}
-
-function setMessage(text) {
+function setMessage(text, { speak = true } = {}) {
   if (gameMessage.textContent !== text) gameMessage.textContent = text;
+  if (speak) say(text);
 }
 
 function setExploreView(view) {
@@ -152,6 +211,7 @@ function setExploreView(view) {
   if (view === 'room') {
     puggie.x = 475;
     puggie.y = 478;
+    hintedProp = null;
     setMessage(`Puggie está de visita en ${currentRoom.name}. ¡Toca los muebles para explorar!`);
     updateNearbyHint();
   }
@@ -159,6 +219,7 @@ function setExploreView(view) {
 
 function setMode(nextMode) {
   mode = nextMode;
+  document.body.dataset.screen = mode;
   menuScreen.hidden = mode !== 'menu';
   exploreScreen.hidden = mode !== 'explore';
   smoothieScreen.hidden = mode !== 'smoothie';
@@ -173,9 +234,9 @@ function setMode(nextMode) {
   if (mode === 'explore' && exploreView === 'map') setMessage('¡Elige cualquier habitación de la casita!');
   if (mode === 'smoothie') {
     clearSmoothie(false);
-    setMessage('¡Elige frutas para el batido de CreamPup!');
+    setMessage('¡Elige frutas para el batido de Cremita!');
   }
-  if (mode === 'stickers') setMessage('¡Haz un dibujo con las pegatinas de BoxPup!');
+  if (mode === 'stickers') setMessage('¡Haz un dibujo con las pegatinas de Perricaja!');
 }
 
 function openActivity(nextMode) {
@@ -191,12 +252,12 @@ document.querySelectorAll('[data-room]').forEach((button) => {
     const room = roomData.find((item) => item.id === button.dataset.room);
     if (!room) return;
     currentRoom = room;
-    getRoomCharacter(currentRoom.character);
     roomTitle.textContent = room.name;
     roomFloor.textContent = room.floor;
     roomDescription.textContent = room.description;
     exploreView = 'room';
-    if (mode !== 'explore') mode = 'explore';
+    mode = 'explore';
+    document.body.dataset.screen = mode;
     exploreScreen.hidden = false;
     menuScreen.hidden = true;
     smoothieScreen.hidden = true;
@@ -309,7 +370,9 @@ function updateNearbyHint() {
   if (mode !== 'explore' || exploreView !== 'room') return;
   const prop = nearestProp();
   interactButton.textContent = prop ? `Usar ${prop.short.toLowerCase()}` : 'Usar objeto cercano';
-  if (prop) setMessage(`${prop.label} está cerca. ¡Pulsa Espacio o toca «Usar»!`);
+  if (prop === hintedProp) return;
+  hintedProp = prop;
+  if (prop) setMessage(`${prop.label} está cerca. ¡Pulsa Espacio o toca «Usar»!`, { speak: false });
 }
 
 function interactNearby() {
@@ -332,24 +395,29 @@ function requestProp(prop) {
 }
 
 function interactWith(prop) {
+  hintedProp = prop;
   walkTarget = null;
   targetProp = null;
   keys.clear();
+  let sound = 'toque';
   switch (prop.id) {
-    case 'smoothie': setMode('smoothie'); break;
-    case 'craft': setMode('stickers'); break;
+    case 'smoothie': sound = 'puerta'; setMode('smoothie'); break;
+    case 'craft': sound = 'puerta'; setMode('stickers'); break;
     case 'radio':
+      sound = 'celebracion';
       danceUntil = performance.now() + 2600;
-      setMessage('¡La música de Swaggy Waggy pone a Puggie a bailar!');
+      setMessage('¡La música de Musican pone a Puggie a bailar!');
       break;
     case 'garden':
     case 'watering-can':
       gardenBlooms = (gardenBlooms + 1) % 5;
+      sound = gardenBlooms === 0 ? 'logro' : 'pop';
       setMessage(gardenBlooms === 0 ? '¡El jardín está lleno de flores!' : '¡Ha brotado una flor nueva en el jardín!');
       break;
     case 'bubble-tub':
       bubbleCount = (bubbleCount + 1) % 6;
-      setMessage(bubbleCount === 0 ? '¡La habitación está llena de burbujas brillantes!' : '¡Plop! Una burbuja sube para Seaquin.');
+      sound = bubbleCount === 0 ? 'logro' : 'pop';
+      setMessage(bubbleCount === 0 ? '¡La habitación está llena de burbujas brillantes!' : '¡Plop! Una burbuja sube para Brillo de mar.');
       break;
     case 'bed':
     case 'dream-bed':
@@ -359,14 +427,16 @@ function interactWith(prop) {
     case 'wardrobe': setMessage('¡Puggie se está probando un disfraz imaginario!'); break;
     case 'storybook': setMessage('¡Puggie encontró un cuento para dormir con un final feliz!'); break;
     case 'controller':
-    case 'game-screen': setMessage('GamePup pregunta: «¿Listos para un nivel imaginario?»'); break;
+    case 'game-screen': setMessage('Pixelín pregunta: «¿Listos para un nivel imaginario?»'); break;
     case 'elevator':
     case 'doghouse-door':
+      sound = 'puerta';
       exploreView = 'map';
       setExploreView('map');
       break;
     default: setMessage(`¡Es muy divertido explorar ${prop.label}!`);
   }
+  playSound(sound);
 }
 
 function drawRoomScene(time) {
@@ -440,6 +510,12 @@ function drawRoomScene(time) {
   drawRoomCharacter(time);
 }
 
+function drawObject(name, x, y, size) {
+  const image = objectImage(name);
+  if (!image.complete || image.naturalWidth === 0) return;
+  ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
+}
+
 function drawCloud(x, y, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
@@ -478,31 +554,32 @@ function drawRoomDecoration(time) {
     ctx.font = '24px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('✦     ✧      ✦      ✧', 480, 155);
-    ctx.fillStyle = '#fff5c4';
-    ctx.font = '17px system-ui, sans-serif';
-    ctx.fillText('☁       ✨       ☁', 205, 211);
+    drawObject('luna', 770, 103, 56);
+    drawObject('nube', 160, 205, 46);
+    drawObject('brillos', 205, 200, 34);
+    drawObject('nube', 250, 205, 46);
   } else if (currentRoom.id === 'doozie-bedroom') {
     drawRoomWindow(175, 175, '#efb5a9', '#bce7ef');
     drawCurtains(175, 175, '#f188a1');
-    drawPictureFrame(735, 166, '🐶', '#ed9aab');
+    drawPictureFrame(735, 166, 'perrito', '#ed9aab');
     ctx.fillStyle = '#fff8e6';
     ctx.font = '16px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('MIS AMIGOS PERRUNOS', 735, 239);
   } else if (currentRoom.id === 'craft') {
     drawBunting();
-    drawWallShelf(716, 146, ['🧶', '✂️', '🎀']);
-    drawPictureFrame(187, 171, '⭐', '#62b9be');
+    drawWallShelf(716, 146, ['ovillo', 'tijeras', 'mono']);
+    drawPictureFrame(187, 171, 'estrella', '#62b9be');
   } else if (currentRoom.id === 'yummy') {
     drawRoomWindow(174, 165, '#f0c5a6', '#bdeaf1');
-    drawWallShelf(705, 150, ['🍓', '🍌', '🫐']);
+    drawWallShelf(705, 150, ['fresa', 'platano', 'arandanos']);
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 12; col++) {
         ctx.fillStyle = (row + col) % 2 ? 'rgba(255,255,255,.32)' : 'rgba(242,139,151,.16)';
         ctx.fillRect(305 + col * 29, 117 + row * 28, 27, 26);
       }
     }
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillStyle = currentRoom.accent;
     ctx.font = '900 12px ui-rounded, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('¡UN POQUITO DE ESTO Y UNA CUCHARADA DE AQUELLO!', 480, 213);
@@ -561,8 +638,9 @@ function drawRoomDecoration(time) {
     ctx.font = '900 17px ui-rounded, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('NIVEL DE JUEGO DE PUGGIE', 480, 134);
-    ctx.font = '44px system-ui, sans-serif';
-    ctx.fillText('🚀  🦴  ⭐', 480, 197);
+    drawObject('cohete', 400, 182, 54);
+    drawObject('hueso', 480, 182, 54);
+    drawObject('estrella', 560, 182, 54);
     for (let i = 0; i < 7; i++) {
       ctx.fillStyle = ['#f38ea5', '#f3ce5f', '#5dd0c7'][i % 3];
       ctx.beginPath();
@@ -572,8 +650,8 @@ function drawRoomDecoration(time) {
   } else {
     drawRoomWindow(480, 166, 'rgba(255,255,255,.66)', '#bce7ef');
     drawCurtains(480, 166, currentRoom.accent);
-    drawPictureFrame(190, 166, currentRoom.icon, currentRoom.accent);
-    drawPictureFrame(770, 166, '🐾', '#efb1a6');
+    drawPictureFrame(190, 166, 'estrella', currentRoom.accent);
+    drawPictureFrame(770, 166, 'huellita', '#efb1a6');
   }
 }
 
@@ -672,9 +750,7 @@ function drawPictureFrame(x, y, picture, frameColor) {
   ctx.beginPath();
   ctx.roundRect(x - 37, y - 33, 74, 66, 10);
   ctx.fill();
-  ctx.font = '34px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(picture, x, y + 12);
+  drawObject(picture, x, y, 52);
 }
 
 function drawWallShelf(x, y, items) {
@@ -682,11 +758,7 @@ function drawWallShelf(x, y, items) {
   ctx.fillRect(x - 95, y + 15, 190, 12);
   ctx.fillRect(x - 83, y + 27, 10, 30);
   ctx.fillRect(x + 73, y + 27, 10, 30);
-  items.forEach((item, index) => {
-    ctx.font = '29px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(item, x - 62 + index * 62, y + 10);
-  });
+  items.forEach((item, index) => drawObject(item, x - 62 + index * 62, y - 6, 44));
 }
 
 function drawBunting() {
@@ -787,10 +859,7 @@ function drawRoomProp(prop, time) {
     ctx.arc(x - 29, y - 34, 7, 0, Math.PI * 2);
     ctx.arc(x + 29, y - 34, 7, 0, Math.PI * 2);
     ctx.fill();
-    if (performance.now() < danceUntil) {
-      ctx.font = '22px system-ui, sans-serif';
-      ctx.fillText('♫ ♪ ♫', x, y - 99);
-    }
+    if (performance.now() < danceUntil) drawObject('notas', x + Math.sin(time / 120) * 6, y - 112, 44);
   } else if (kind === 'tub') {
     ctx.fillStyle = '#55b8c4';
     ctx.beginPath();
@@ -825,8 +894,7 @@ function drawRoomProp(prop, time) {
     ctx.beginPath();
     ctx.roundRect(x - 43, y - 109, 86, 96, 8);
     ctx.fill();
-    ctx.font = '40px system-ui, sans-serif';
-    ctx.fillText('👗', x, y - 43);
+    drawObject('vestido', x, y - 61, 62);
   } else if (kind === 'mirror') {
     ctx.fillStyle = '#d8aa65';
     ctx.beginPath();
@@ -849,9 +917,7 @@ function drawRoomProp(prop, time) {
     ctx.beginPath();
     ctx.roundRect(x - 61, y - 88, 122, 63, 9);
     ctx.fill();
-    ctx.fillStyle = currentRoom.accent;
-    ctx.font = '42px system-ui, sans-serif';
-    ctx.fillText(kind === 'screen' ? '🌈' : '🎮', x, y - 39);
+    drawObject(kind === 'screen' ? 'arcoiris' : 'mando', x, y - 56, 54);
   } else if (kind === 'garden' || kind === 'watering-can') {
     if (kind === 'garden') {
       ctx.fillStyle = '#9d704c';
@@ -878,8 +944,7 @@ function drawRoomProp(prop, time) {
       ctx.beginPath();
       ctx.arc(x - 12, y - 7, 18, 0, Math.PI);
       ctx.fill();
-      ctx.font = '25px system-ui, sans-serif';
-      ctx.fillText('💧', x - 9, y - 30);
+      drawObject('gota', x - 10, y - 38, 32);
     }
   } else if (kind === 'shelf') {
     ctx.fillStyle = '#a87559';
@@ -894,16 +959,14 @@ function drawRoomProp(prop, time) {
     });
     ctx.fillStyle = '#f8e2b9';
     ctx.fillRect(x - 49, y - 41, 98, 7);
-    ctx.font = '20px system-ui, sans-serif';
-    ctx.fillText('✨ 🧸', x, y - 13);
+    drawObject('brillos', x - 18, y - 19, 28);
+    drawObject('osito', x + 18, y - 19, 30);
   } else if (kind === 'door') {
     ctx.fillStyle = '#a86c55';
     ctx.beginPath();
     ctx.roundRect(x - 48, y - 112, 96, 112, 44);
     ctx.fill();
-    ctx.fillStyle = '#fff0d0';
-    ctx.font = '35px system-ui, sans-serif';
-    ctx.fillText('🐾', x, y - 42);
+    drawObject('huellita', x, y - 55, 50);
   }
 
   drawObjectLabel(prop.short, x, y - (kind === 'door' ? 120 : 118), currentRoom.accent);
@@ -950,7 +1013,7 @@ function drawFlower(x, y, size, color) {
 }
 
 function drawRoomCharacter(time) {
-  const image = getRoomCharacter(currentRoom.character);
+  const image = characterImages[currentRoom.character];
   if (!image.complete || image.naturalWidth === 0) {
     ctx.font = '48px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -983,6 +1046,7 @@ function drawPuggie(time) {
   ctx.save();
   ctx.translate(puggie.x, puggie.y - bounce);
   if (puggie.facing < 0) ctx.scale(-1, 1);
+  const puggieArt = characterImages.puggie;
   if (puggieArt.complete && puggieArt.naturalWidth > 0) {
     ctx.drawImage(puggieArt, -62, -101, 124, 103);
     ctx.restore();
@@ -1054,11 +1118,21 @@ function updateExplore(delta) {
   updateNearbyHint();
 }
 
+const ingredientList = document.querySelector('#ingredient-list');
+const blender = document.querySelector('#blender');
+
+function cheer(element, className, duration) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+  setTimeout(() => element.classList.remove(className), duration);
+}
+
 function clearSmoothie(showMessage = true) {
   smoothieIngredients = [];
   document.querySelector('#cup-fill').style.height = '7%';
   document.querySelector('#cup-fill').style.background = '#fff1c4';
-  document.querySelector('#ingredient-list').textContent = '¡Tu vaso está listo para algo rico!';
+  ingredientList.textContent = '¡Tu vaso está listo para algo rico!';
   document.querySelector('#smoothie-result').hidden = true;
   if (showMessage) setMessage('¡Vaso limpio y listo! Elige algunas frutas.');
 }
@@ -1066,63 +1140,87 @@ function clearSmoothie(showMessage = true) {
 document.querySelectorAll('[data-ingredient]').forEach((button) => {
   button.addEventListener('click', () => {
     if (smoothieIngredients.length >= 5) {
-      setMessage('¡Cuántos colores! Mézclalo cuando quieras.');
+      setMessage('¡Cuántos colores! Ahora toca «¡A mezclar!».');
       return;
     }
-    smoothieIngredients.push({ emoji: button.dataset.ingredient, color: button.dataset.color });
+    const name = button.querySelector('b').textContent;
+    smoothieIngredients.push({ image: button.dataset.ingredient, color: button.dataset.color, name });
     const colors = smoothieIngredients.map((item, index) => `${item.color} ${(index / smoothieIngredients.length) * 100}%`).join(', ');
     const fill = document.querySelector('#cup-fill');
     fill.style.height = `${Math.min(20 + smoothieIngredients.length * 14, 88)}%`;
     fill.style.background = `linear-gradient(to top, ${colors})`;
-    document.querySelector('#ingredient-list').textContent = smoothieIngredients.map((item) => item.emoji).join('  ');
+    ingredientList.replaceChildren(...smoothieIngredients.map((item) => {
+      const image = document.createElement('img');
+      image.src = asset(`objetos/${item.image}.png`);
+      image.alt = item.name;
+      return image;
+    }));
     document.querySelector('#smoothie-result').hidden = true;
-    setMessage(`¡Añadimos ${button.querySelector('b').textContent.toLowerCase()}! ¿Qué más ponemos?`);
+    cheer(button, 'bounce', 400);
+    setMessage(`¡Añadimos ${name.toLowerCase()}! ¿Qué más ponemos?`);
   });
 });
 
 document.querySelector('#blend-button').addEventListener('click', () => {
   if (smoothieIngredients.length === 0) {
-    setMessage('¡Elige una fruta para empezar el batido de CreamPup!');
+    setMessage('¡Elige una fruta para empezar el batido de Cremita!');
     return;
   }
-  const result = document.querySelector('#smoothie-result');
-  result.textContent = '¡Mezcla, mezcla, hurra! ¡A CreamPup le encanta tu batido de colores!';
-  result.hidden = false;
-  setMessage('¡Tu batido está listo para compartir!');
+  cheer(blender, 'blending', 900);
+  setTimeout(() => {
+    playSound('celebracion');
+    cheer(document.querySelector('#smoothie-screen .minigame-host'), 'bounce', 700);
+    const result = document.querySelector('#smoothie-result');
+    result.textContent = '¡Mezcla, mezcla, hurra! ¡A Cremita le encanta tu batido de colores!';
+    result.hidden = false;
+    setMessage('¡Mezcla, mezcla, hurra! ¡Tu batido está listo!');
+  }, 900);
 });
 
 document.querySelector('#clear-smoothie').addEventListener('click', () => clearSmoothie());
 document.querySelector('#serve-smoothie').addEventListener('click', () => {
   setMode('explore');
-  setMessage('CreamPup dice: «¡Qué rico! ¡Gracias por prepararlo conmigo!»');
+  setMessage('Cremita dice: «¡Qué rico! ¡Gracias por prepararlo conmigo!»');
 });
 
 const stickerBoard = document.querySelector('#sticker-board');
 const placedStickers = document.querySelector('#placed-stickers');
 const stickerMessage = document.querySelector('#sticker-message');
 
+const countWords = ['', 'Una', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho', 'Nueve', 'Diez'];
+
+function setStickerMessage(text) {
+  stickerMessage.textContent = text;
+  say(text);
+}
+
 document.querySelectorAll('[data-sticker]').forEach((button) => {
   button.addEventListener('click', () => {
-    selectedSticker = button.dataset.sticker;
+    selectedSticker = { image: button.dataset.sticker, name: button.dataset.name };
     document.querySelectorAll('[data-sticker]').forEach((choice) => {
       choice.setAttribute('aria-pressed', String(choice === button));
     });
-    stickerMessage.textContent = `Elegiste ${selectedSticker}. ¡Toca tu dibujo para añadirla!`;
+    cheer(button, 'bounce', 400);
+    setStickerMessage(`¡Elegiste ${selectedSticker.name}! Toca tu dibujo para pegarla.`);
   });
 });
 
 function placeSticker(xPercent, yPercent) {
-  const sticker = document.createElement('span');
+  const sticker = document.createElement('img');
   sticker.className = 'placed-sticker';
-  sticker.textContent = selectedSticker;
-  sticker.setAttribute('aria-label', `Pegatina ${selectedSticker}`);
+  sticker.src = asset(`objetos/${selectedSticker.image}.png`);
+  sticker.alt = `Pegatina de ${selectedSticker.name}`;
   sticker.style.left = `${clamp(xPercent, 5, 95)}%`;
   sticker.style.top = `${clamp(yPercent, 7, 93)}%`;
   placedStickers.append(sticker);
   const count = placedStickers.children.length;
-  stickerMessage.textContent = count >= 5
-    ? '¡Menuda obra maestra perruna!'
-    : `${count} ${count === 1 ? 'pegatina' : 'pegatinas'} en tu dibujo.`;
+  if (count === 5) {
+    playSound('logro');
+    setStickerMessage('¡Cinco pegatinas! ¡Menuda obra maestra perruna!');
+  } else {
+    playSound('pegatina');
+    if (count < countWords.length) setStickerMessage(`¡${countWords[count]} ${count === 1 ? 'pegatina' : 'pegatinas'}!`);
+  }
 }
 
 stickerBoard.addEventListener('click', (event) => {
@@ -1139,7 +1237,7 @@ stickerBoard.addEventListener('keydown', (event) => {
 
 document.querySelector('#clear-stickers').addEventListener('click', () => {
   placedStickers.replaceChildren();
-  stickerMessage.textContent = '¡Dibujo nuevo, listo para decorar!';
+  setStickerMessage('¡Dibujo nuevo, listo para decorar!');
 });
 
 function render(time) {

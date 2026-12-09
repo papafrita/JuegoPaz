@@ -4,54 +4,52 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#fff8e8" />
-    <meta name="description" content="Explora la casita de Doozie y juega a divertidas actividades perrunas." />
-    <title>La casita de Doozie — ¡A jugar!</title>
+    <meta name="description" content="Explora la casa de perritos de Doozie y juega a divertidas actividades perrunas." />
+    <title>La casa de perritos de Doozie — ¡A jugar!</title>
+    <link rel="icon" href="./assets/objetos/huellita.png" />
+    <link rel="preload" href="./assets/fuentes/GabbysDollhouseFontRegular-kerned.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body data-screen="menu">
     <main class="page-wrap">
       <header class="page-heading">
-        <p class="eyebrow">Una aventura muy perruna</p>
-        <h1>La casita de Doozie</h1>
-        <p class="subtitle">Elige una aventura para jugar</p>
+        <h1><img class="logo" src="./assets/decoracion/doozie-logo-spanish2.png" alt="La casa de perritos de Doozie"></h1>
       </header>
 
-      <section class="game-card" aria-label="Juegos de la casita de Doozie">
+      <section class="game-card" aria-label="Juegos de la casa de perritos de Doozie">
         <div class="game-topline">
+          <button id="repeat-button" class="voice-button" type="button" data-sound="none" aria-label="Escuchar otra vez" hidden>
+            <img src="./assets/objetos/altavoz.png" alt="" aria-hidden="true">
+          </button>
           <p id="game-message" class="game-message" aria-live="polite">¡Elige dónde quieres jugar!</p>
-          <button id="home-button" class="soft-button" type="button" hidden>Actividades</button>
+          <button id="home-button" class="soft-button" type="button" hidden>
+            <img class="button-icon" src="./assets/objetos/casa.png" alt="" aria-hidden="true">Inicio
+          </button>
         </div>
 
         <section id="menu-screen" class="main-menu" aria-labelledby="menu-title">
-          <div class="welcome-friends" aria-label="Doozie y Puggie">
-            <img id="doozie-art" src="https://www.dreamworks.com/storage/cms-uploads/doozie-hero2.png" alt="Doozie">
-            <img id="puggie-art" src="https://www.dreamworks.com/storage/cms-uploads/puggie-hero2.png" alt="Puggie Paws">
-          </div>
+          <img class="menu-hero" src="./assets/personajes/doozie-grande.png" alt="Doozie, Puggie y todos los perritos frente a su casa">
           <h2 id="menu-title">¿Dónde jugamos?</h2>
-          <p class="menu-intro">Explora la casita o elige tu actividad favorita.</p>
           <div class="activity-grid">
-            <button class="activity-card explore-card" type="button" data-mode="explore">
-              <span class="activity-icon" aria-hidden="true">🏠</span>
+            <button class="activity-card explore-card" type="button" data-mode="explore" data-sound="puerta">
+              <img class="activity-icon" src="./assets/objetos/casa.png" alt="" aria-hidden="true">
               <span class="activity-title">Explora la casita</span>
               <span class="activity-description">Mira toda la casa, elige una habitación y explórala.</span>
-              <span class="card-action">Ver toda la casita</span>
             </button>
             <button class="activity-card smoothie-card" type="button" data-mode="smoothie">
-              <span class="activity-icon" aria-hidden="true">🍓</span>
-              <span class="activity-title">Batidos de CreamPup</span>
+              <img class="activity-icon" src="./assets/personajes/cremita.png" alt="" aria-hidden="true">
+              <span class="activity-title">Batidos de Cremita</span>
               <span class="activity-description">Elige frutas de muchos colores y prepara un batido delicioso.</span>
-              <span class="card-action">Preparar un batido</span>
             </button>
             <button class="activity-card sticker-card" type="button" data-mode="stickers">
-              <span class="activity-icon" aria-hidden="true">🎨</span>
-              <span class="activity-title">Taller de pegatinas de BoxPup</span>
-              <span class="activity-description">Decora una imagen de la casita con pegatinas de colores.</span>
-              <span class="card-action">Hacer un dibujo</span>
+              <img class="activity-icon" src="./assets/personajes/perricaja.png" alt="" aria-hidden="true">
+              <span class="activity-title">Pegatinas de Perricaja</span>
+              <span class="activity-description">Decora un dibujo con pegatinas de colores.</span>
             </button>
           </div>
         </section>
 
-        <section id="explore-screen" class="explore-screen" aria-label="Explora la casita de Doozie" hidden>
+        <section id="explore-screen" class="explore-screen" aria-label="Explora la casa de perritos de Doozie" hidden>
           <div id="house-map-screen" class="house-map-screen">
             <div class="map-heading">
               <div>
@@ -61,16 +59,16 @@
               <p class="map-instructions">Puedes explorar todas las habitaciones. El Perriascensor conecta los pisos.</p>
             </div>
             <div class="house-cutaway">
-              <button class="map-room garden-room" type="button" data-room="puppy-patch">
-                <span aria-hidden="true">🌼</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/pixiepup-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Jardín de los cachorros</b><small>Fuera de la casita</small>
+              <button class="map-room garden-room" type="button" data-room="puppy-patch" data-sound="puerta">
+                <img class="room-avatar" src="./assets/personajes/hada-canina.png" alt="" aria-hidden="true"><b>Jardín de los cachorros</b><small>El jardín de Hada Canina</small>
               </button>
               <div class="doghouse-building">
                 <div class="doghouse-head">
                   <span class="house-ear left-ear" aria-hidden="true"></span>
                   <span class="house-ear right-ear" aria-hidden="true"></span>
-                    <span class="house-face" aria-hidden="true"><i class="face-eyes"></i><i class="face-nose"></i><i class="face-smile"></i></span>
-                  <button class="map-room dream-room" type="button" data-room="sweet-dream">
-                    <span aria-hidden="true">🌙</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/dreampup-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Zona de los dulces sueños</b><small>Último piso</small>
+                  <span class="house-face" aria-hidden="true"><i class="face-eyes"></i><i class="face-nose"></i><i class="face-smile"></i></span>
+                  <button class="map-room dream-room" type="button" data-room="sweet-dream" data-sound="puerta">
+                    <img class="room-avatar" src="./assets/personajes/ensueno.png" alt="" aria-hidden="true"><b>Zona de los dulces sueños</b><small>La habitación de Ensueño</small>
                   </button>
                 </div>
                 <div class="house-body">
@@ -78,16 +76,16 @@
                   <div class="floor-group">
                     <p class="floor-name">PISO DE ARRIBA</p>
                     <div class="floor-rooms">
-                      <button class="map-room" type="button" data-room="doozie-bedroom"><span aria-hidden="true">🛏️</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/doozie-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Habitación de Doozie</b><small>Disfraces y descanso</small></button>
-                      <button class="map-room" type="button" data-room="craft"><span aria-hidden="true">🎨</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/boxpup-hero.png" alt="" aria-hidden="true" loading="lazy"><b>Zona de manualidades</b><small>¡A crear algo divertido!</small></button>
+                      <button class="map-room" type="button" data-room="doozie-bedroom" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/doozie.png" alt="" aria-hidden="true"><b>Habitación de Doozie</b><small>Disfraces y descanso</small></button>
+                      <button class="map-room" type="button" data-room="craft" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/perricaja.png" alt="" aria-hidden="true"><b>Zona de manualidades</b><small>El taller de Perricaja</small></button>
                     </div>
                   </div>
                   <div class="elevator-connector"><span aria-hidden="true">🐶</span> Perriascensor <span aria-hidden="true">↕</span></div>
                   <div class="floor-group ground-floor">
-                    <p class="floor-name">PISO DE ABAJO Y COLA</p>
+                    <p class="floor-name">PISO DE ABAJO</p>
                     <div class="floor-rooms">
-                      <button class="map-room" type="button" data-room="yummy"><span aria-hidden="true">🍓</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/creampup-hero.png" alt="" aria-hidden="true" loading="lazy"><b>Zona deliciosa</b><small>La cocina de CreamPup</small></button>
-                      <button class="map-room" type="button" data-room="boogie"><span aria-hidden="true">🎵</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/swaggywaggy-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Zona de baile</b><small>Baila con Swaggy</small></button>
+                      <button class="map-room" type="button" data-room="yummy" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/cremita.png" alt="" aria-hidden="true"><b>Zona deliciosa</b><small>La cocina de Cremita</small></button>
+                      <button class="map-room" type="button" data-room="boogie" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/musican.png" alt="" aria-hidden="true"><b>Zona de baile</b><small>Baila con Musican</small></button>
                     </div>
                   </div>
                   <div class="doghouse-door" aria-hidden="true"><span>🐾</span><b>Puerta de la casita</b></div>
@@ -95,8 +93,8 @@
               </div>
               <div class="house-outbuildings">
                 <div class="side-tower-roof" aria-hidden="true"></div>
-                <button class="map-room side-tower" type="button" data-room="bubble"><span aria-hidden="true">🫧</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/seaquin-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Zona de burbujas</b><small>La sala de chapoteo de Seaquin</small></button>
-                <button class="map-room tail-room" type="button" data-room="game"><span aria-hidden="true">🎮</span><img class="room-avatar" src="https://www.dreamworks.com/storage/cms-uploads/gamepup-hero2.png" alt="" aria-hidden="true" loading="lazy"><b>Zona de juegos</b><small>En la cola de la casita</small></button>
+                <button class="map-room side-tower" type="button" data-room="bubble" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/brillo-de-mar.png" alt="" aria-hidden="true"><b>Zona de burbujas</b><small>El chapoteo de Brillo de mar</small></button>
+                <button class="map-room tail-room" type="button" data-room="game" data-sound="puerta"><img class="room-avatar" src="./assets/personajes/pixelin.png" alt="" aria-hidden="true"><b>Zona de juegos</b><small>Los juegos de Pixelín</small></button>
               </div>
             </div>
           </div>
@@ -108,7 +106,7 @@
                 <h2 id="room-title">Nombre de la habitación</h2>
                 <p id="room-description" class="room-description"></p>
               </div>
-              <button id="map-button" class="soft-button" type="button">Mapa de la casita</button>
+              <button id="map-button" class="soft-button" type="button" data-sound="puerta">Mapa de la casita</button>
             </div>
             <div class="canvas-wrap">
               <canvas id="game" width="960" height="540" aria-label="Explora esta habitación de la casita con Puggie">
@@ -116,17 +114,17 @@
               </canvas>
             </div>
             <div class="game-footer">
-              <p class="controls-copy"><strong>Camina:</strong> usa las flechas o WASD. Acércate a un mueble y pulsa Espacio, o tócalo.</p>
+              <p class="controls-copy"><strong>Toca un mueble</strong> y Puggie irá a jugar con él. También puedes usar las flechas y la barra espaciadora.</p>
               <div class="explore-actions">
                 <div class="touch-controls" aria-label="Controles táctiles de movimiento">
-                  <button type="button" data-direction="up" aria-label="Mover hacia arriba">▲</button>
+                  <button type="button" data-direction="up" data-sound="none" aria-label="Mover hacia arriba">▲</button>
                   <div class="touch-row">
-                    <button type="button" data-direction="left" aria-label="Mover a la izquierda">◀</button>
-                    <button type="button" data-direction="down" aria-label="Mover hacia abajo">▼</button>
-                    <button type="button" data-direction="right" aria-label="Mover a la derecha">▶</button>
+                    <button type="button" data-direction="left" data-sound="none" aria-label="Mover a la izquierda">◀</button>
+                    <button type="button" data-direction="down" data-sound="none" aria-label="Mover hacia abajo">▼</button>
+                    <button type="button" data-direction="right" data-sound="none" aria-label="Mover a la derecha">▶</button>
                   </div>
                 </div>
-                <button id="interact-button" class="primary-button interact-button" type="button">Usar objeto cercano</button>
+                <button id="interact-button" class="primary-button interact-button" type="button" data-sound="none">Usar objeto cercano</button>
               </div>
             </div>
           </div>
@@ -134,67 +132,72 @@
 
         <section id="smoothie-screen" class="minigame-screen" aria-labelledby="smoothie-title" hidden>
           <div class="panel-heading">
+            <img class="minigame-host" src="./assets/personajes/cremita.png" alt="Cremita">
             <div>
               <p class="eyebrow">Zona deliciosa</p>
-              <h2 id="smoothie-title">Los batidos de CreamPup</h2>
+              <h2 id="smoothie-title">Los batidos de Cremita</h2>
             </div>
             <button class="soft-button" type="button" data-back="explore">Volver a la casita</button>
           </div>
           <p class="minigame-instructions">Elige las frutas que quieras y mézclalas. ¡Todos los batidos quedan ricos!</p>
           <div class="smoothie-layout">
             <div class="ingredient-area">
-              <h3>Elige algunos ingredientes</h3>
               <div class="ingredient-grid">
-                <button class="ingredient-button" type="button" data-ingredient="🍓" data-color="#f56f83"><span>🍓</span><b>Fresa</b></button>
-                <button class="ingredient-button" type="button" data-ingredient="🍌" data-color="#f3cc52"><span>🍌</span><b>Plátano</b></button>
-                <button class="ingredient-button" type="button" data-ingredient="🫐" data-color="#8267cf"><span>🫐</span><b>Arándanos</b></button>
-                <button class="ingredient-button" type="button" data-ingredient="🍈" data-color="#74c995"><span>🍈</span><b>Melón</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="fresa" data-color="#f56f83" data-sound="pop"><img src="./assets/objetos/fresa.png" alt="" aria-hidden="true"><b>Fresa</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="platano" data-color="#f3cc52" data-sound="pop"><img src="./assets/objetos/platano.png" alt="" aria-hidden="true"><b>Plátano</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="arandanos" data-color="#8267cf" data-sound="pop"><img src="./assets/objetos/arandanos.png" alt="" aria-hidden="true"><b>Arándanos</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="melon" data-color="#9fd67a" data-sound="pop"><img src="./assets/objetos/melon.png" alt="" aria-hidden="true"><b>Melón</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="sandia" data-color="#f2667a" data-sound="pop"><img src="./assets/objetos/sandia.png" alt="" aria-hidden="true"><b>Sandía</b></button>
+                <button class="ingredient-button" type="button" data-ingredient="kiwi" data-color="#8cbf3f" data-sound="pop"><img src="./assets/objetos/kiwi.png" alt="" aria-hidden="true"><b>Kiwi</b></button>
               </div>
               <div class="smoothie-actions">
-                <button id="blend-button" class="primary-button" type="button">¡A mezclar!</button>
+                <button id="blend-button" class="primary-button" type="button" data-sound="mezclar">¡A mezclar!</button>
                 <button id="clear-smoothie" class="soft-button" type="button">Empezar de nuevo</button>
               </div>
             </div>
             <div class="smoothie-preview" aria-live="polite">
-              <div class="blender">
+              <div id="blender" class="blender">
                 <div class="blender-lid"></div>
                 <div class="blender-cup"><div id="cup-fill" class="cup-fill"></div><span class="cup-face" aria-hidden="true">☺</span></div>
                 <div class="blender-base"><span>MEZCLAR</span></div>
               </div>
-              <p id="ingredient-list" class="ingredient-list">¡Tu vaso está listo para algo rico!</p>
+              <div id="ingredient-list" class="ingredient-list" aria-label="Frutas en la batidora"></div>
               <p id="smoothie-result" class="result-note" hidden></p>
-              <button id="serve-smoothie" class="soft-button" type="button">Llevar a CreamPup</button>
+              <button id="serve-smoothie" class="soft-button" type="button">Llevar a Cremita</button>
             </div>
           </div>
         </section>
 
         <section id="stickers-screen" class="minigame-screen" aria-labelledby="stickers-title" hidden>
           <div class="panel-heading">
+            <img class="minigame-host" src="./assets/personajes/perricaja.png" alt="Perricaja">
             <div>
               <p class="eyebrow">Zona de manualidades</p>
-              <h2 id="stickers-title">El taller de pegatinas de BoxPup</h2>
+              <h2 id="stickers-title">Las pegatinas de Perricaja</h2>
             </div>
             <button class="soft-button" type="button" data-back="explore">Volver a la casita</button>
           </div>
           <p class="minigame-instructions">Elige una pegatina y toca tu dibujo para colocarla donde quieras.</p>
           <div class="sticker-layout">
-            <div id="sticker-board" class="sticker-board" tabindex="0" role="group" aria-label="Tu dibujo de la casita con pegatinas">
-              <span class="board-sun" aria-hidden="true">☀️</span>
-              <span class="board-cloud cloud-one" aria-hidden="true">☁️</span>
-              <span class="board-cloud cloud-two" aria-hidden="true">☁️</span>
-              <div class="board-house" aria-hidden="true"><span>🏠</span><b>CASITA</b></div>
+            <div id="sticker-board" class="sticker-board" tabindex="0" role="group" aria-label="Tu dibujo con pegatinas">
+              <img class="board-sun" src="./assets/objetos/sol.png" alt="" aria-hidden="true">
+              <img class="board-cloud cloud-one" src="./assets/objetos/nube.png" alt="" aria-hidden="true">
+              <img class="board-cloud cloud-two" src="./assets/objetos/nube.png" alt="" aria-hidden="true">
+              <img class="board-house" src="./assets/objetos/casa.png" alt="" aria-hidden="true">
               <span class="board-grass" aria-hidden="true"></span>
               <div id="placed-stickers" class="placed-stickers" aria-live="polite"></div>
             </div>
             <aside class="sticker-tray" aria-label="Pegatinas para elegir">
-              <h3>Elige una pegatina</h3>
               <div class="sticker-options">
-                <button class="sticker-choice" type="button" data-sticker="⭐" aria-label="Pegatina de estrella" aria-pressed="true">⭐</button>
-                <button class="sticker-choice" type="button" data-sticker="🐾" aria-label="Pegatina de huellita" aria-pressed="false">🐾</button>
-                <button class="sticker-choice" type="button" data-sticker="🌈" aria-label="Pegatina de arcoíris" aria-pressed="false">🌈</button>
-                <button class="sticker-choice" type="button" data-sticker="💖" aria-label="Pegatina de corazón" aria-pressed="false">💖</button>
-                <button class="sticker-choice" type="button" data-sticker="🍓" aria-label="Pegatina de fresa" aria-pressed="false">🍓</button>
-                <button class="sticker-choice" type="button" data-sticker="🎀" aria-label="Pegatina de moño" aria-pressed="false">🎀</button>
+                <button class="sticker-choice" type="button" data-sticker="estrella" data-name="estrella" aria-label="Pegatina de estrella" aria-pressed="true"><img src="./assets/objetos/estrella.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="huellita" data-name="huellita" aria-label="Pegatina de huellita" aria-pressed="false"><img src="./assets/objetos/huellita.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="arcoiris" data-name="arcoíris" aria-label="Pegatina de arcoíris" aria-pressed="false"><img src="./assets/objetos/arcoiris.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="corazon" data-name="corazón" aria-label="Pegatina de corazón" aria-pressed="false"><img src="./assets/objetos/corazon.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="mariposa" data-name="mariposa" aria-label="Pegatina de mariposa" aria-pressed="false"><img src="./assets/objetos/mariposa.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="flor" data-name="flor" aria-label="Pegatina de flor" aria-pressed="false"><img src="./assets/objetos/flor.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="hueso" data-name="huesito" aria-label="Pegatina de huesito" aria-pressed="false"><img src="./assets/objetos/hueso.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="mono" data-name="moño" aria-label="Pegatina de moño" aria-pressed="false"><img src="./assets/objetos/mono.png" alt=""></button>
+                <button class="sticker-choice" type="button" data-sticker="helado" data-name="helado" aria-label="Pegatina de helado" aria-pressed="false"><img src="./assets/objetos/helado.png" alt=""></button>
               </div>
               <button id="clear-stickers" class="soft-button" type="button">Borrar el dibujo</button>
               <p id="sticker-message" class="sticker-message" aria-live="polite">¡Tu dibujo está listo para decorarlo!</p>
