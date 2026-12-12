@@ -1,0 +1,8 @@
+{
+  "appId": "local.familia.casadoozie",
+  "appName": "Casa de Doozie",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#fff8e8"
+  }
+}

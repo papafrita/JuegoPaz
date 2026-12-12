@@ -20,10 +20,15 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+html { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+img { -webkit-user-drag: none; }
+
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  -webkit-touch-callout: none;
+  user-select: none;
   background:
     radial-gradient(ellipse at 12% 7%, rgba(255, 225, 146, .34), transparent 28rem),
     radial-gradient(ellipse at 94% 38%, rgba(202, 234, 182, .3), transparent 26rem),
@@ -384,6 +389,39 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; cursor
   .smoothie-actions { gap: 7px; }
   .sticker-board { min-height: 260px; }
   .sticker-options { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (orientation: landscape) and (max-height: 860px) {
+  .page-wrap { width: min(100% - 16px, 1500px); padding: 8px 0; }
+  body:not([data-screen="menu"]) .page-heading, .page-footer { display: none; }
+  .page-heading { margin-bottom: 6px; }
+  .logo { width: min(200px, 30vh); }
+  .game-card { padding: 10px 14px; }
+  .game-topline { min-height: 56px; padding-bottom: 6px; }
+
+  .menu-hero { width: auto; height: 32vh; margin: -6px auto 0; }
+  .main-menu h2 { margin-bottom: 8px; font-size: 1.8rem; }
+  .activity-card { min-height: 0; padding: 12px; }
+  .activity-icon { height: 15vh; }
+  .activity-description { display: none; }
+
+  .map-heading { margin-bottom: 6px; }
+  .map-instructions, .map-heading .eyebrow { display: none; }
+
+  .room-heading { margin-bottom: 8px; }
+  .room-heading .eyebrow, .room-description { display: none; }
+  .canvas-wrap { width: min(100%, calc((100dvh - 182px) * 16 / 9)); margin: 0 auto; }
+  .game-footer { display: none; }
+
+  .minigame-instructions { display: none; }
+  .panel-heading { margin-bottom: 8px; }
+  .minigame-host { height: 64px; }
+  .ingredient-button { min-height: min(120px, 18vh); }
+  .ingredient-button img { width: min(72px, 10vh); height: min(72px, 10vh); }
+  .smoothie-preview { min-height: 0; }
+  .sticker-board { min-height: calc(100dvh - 190px); }
+  .sticker-choice { min-height: min(84px, 13vh); }
+  .sticker-choice img { width: min(60px, 9vh); height: min(60px, 9vh); }
 }
 
 @media (prefers-reduced-motion: reduce) {

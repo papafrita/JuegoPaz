@@ -49,8 +49,16 @@ function playSound(name) {
 
 // Only on-device voices: online voices would send the game text to an outside server.
 const preferredSpeechLangs = ['es-mx', 'es-us', 'es-419'];
+// The Android app speaks through the tablet's own speech engine, because its WebView has no speechSynthesis.
+const nativeVoice = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('Voz') : null;
 let spanishVoice = null;
+let voiceReady = false;
 let lastSpoken = '';
+
+function setVoiceReady(ready) {
+  voiceReady = ready;
+  repeatButton.hidden = !ready;
+}
 
 function chooseVoice() {
   if (!('speechSynthesis' in window)) return;
@@ -61,12 +69,16 @@ function chooseVoice() {
   spanishVoice = speechSynthesis.getVoices()
     .filter((voice) => voice.localService && voice.lang.toLowerCase().startsWith('es'))
     .sort((a, b) => rank(a) - rank(b))[0] ?? null;
-  repeatButton.hidden = !spanishVoice;
+  setVoiceReady(Boolean(spanishVoice));
 }
 
 function say(text) {
   lastSpoken = text;
-  if (!spanishVoice) return;
+  if (!voiceReady) return;
+  if (nativeVoice) {
+    nativeVoice.hablar({ texto: text });
+    return;
+  }
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = spanishVoice;
@@ -76,8 +88,13 @@ function say(text) {
   speechSynthesis.speak(utterance);
 }
 
-chooseVoice();
-if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', chooseVoice);
+if (nativeVoice) {
+  nativeVoice.addListener('lista', ({ disponible }) => setVoiceReady(disponible));
+  nativeVoice.disponible().then(({ disponible }) => setVoiceReady(disponible));
+} else {
+  chooseVoice();
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', chooseVoice);
+}
 repeatButton.addEventListener('click', () => say(lastSpoken || gameMessage.textContent));
 
 document.addEventListener('click', (event) => {
@@ -200,10 +217,30 @@ function setMessage(text, { speak = true } = {}) {
   if (speak) say(text);
 }
 
+const houseCutaway = document.querySelector('.house-cutaway');
+const shortLandscape = matchMedia('(orientation: landscape) and (max-height: 860px)');
+
+function fitMap() {
+  houseCutaway.style.zoom = '';
+  if (!shortLandscape.matches || houseMapScreen.hidden || exploreScreen.hidden) return;
+  for (let pass = 0; pass < 2; pass++) {
+    const zoom = Number(houseCutaway.style.zoom || 1);
+    const rect = houseCutaway.getBoundingClientRect();
+    const available = window.innerHeight - (rect.top + window.scrollY) - 34;
+    if (rect.height <= available) return;
+    houseCutaway.style.zoom = String(zoom * available / rect.height);
+  }
+}
+
+window.addEventListener('resize', fitMap);
+window.addEventListener('load', fitMap);
+
 function setExploreView(view) {
   exploreView = view;
   houseMapScreen.hidden = mode !== 'explore' || exploreView !== 'map';
   roomScreen.hidden = mode !== 'explore' || exploreView !== 'room';
+  window.scrollTo(0, 0);
+  fitMap();
   keys.clear();
   walkTarget = null;
   targetProp = null;
@@ -275,6 +312,17 @@ document.querySelector('#map-button').addEventListener('click', () => {
 document.querySelectorAll('[data-back="explore"]').forEach((button) => {
   button.addEventListener('click', () => setMode('explore'));
 });
+
+window.volverAtras = () => {
+  if (mode === 'menu') return;
+  playSound('puerta');
+  if (mode === 'explore' && exploreView === 'room') {
+    exploreView = 'map';
+    setExploreView('map');
+  } else {
+    setMode('menu');
+  }
+};
 
 function keyToDirection(key) {
   return {
