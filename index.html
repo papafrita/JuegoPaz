@@ -27,11 +27,30 @@
           </button>
         </div>
 
+        <nav id="minigame-nav" class="minigame-nav" aria-label="Elegir juego o actividad" hidden>
+          <button class="game-nav-btn" type="button" data-nav-mode="explore" data-sound="puerta" aria-current="false">
+            <img src="./assets/objetos/casa.png" alt="" aria-hidden="true">
+            <span>La Casita</span>
+          </button>
+          <button class="game-nav-btn" type="button" data-nav-mode="smoothie" data-sound="pop" aria-current="false">
+            <img src="./assets/personajes/cremita.png" alt="" aria-hidden="true">
+            <span>Batidos</span>
+          </button>
+          <button class="game-nav-btn" type="button" data-nav-mode="stickers" data-sound="pegatina" aria-current="false">
+            <img src="./assets/personajes/perricaja.png" alt="" aria-hidden="true">
+            <span>Pegatinas</span>
+          </button>
+        </nav>
+
         <section id="menu-screen" class="main-menu" aria-labelledby="menu-title">
           <div class="menu-stage">
             <img class="menu-sunburst" src="./assets/decoracion/rayos-magicos.png" alt="" aria-hidden="true">
             <img class="menu-hearts" src="./assets/decoracion/corazones-fondo.png" alt="" aria-hidden="true">
             <img class="menu-hero" src="./assets/personajes/doozie-grande.png" alt="Doozie, Puggie y todos los perritos frente a su casa">
+            <button id="menu-welcome-button" class="welcome-play-pill" type="button" data-sound="pop" aria-label="Ver saludo animado de Doozie y Puggie">
+              <img src="./assets/objetos/estrella-brillante.png" alt="" aria-hidden="true">
+              <span>¡Saludo de Doozie y Puggie!</span>
+            </button>
           </div>
           <h2 id="menu-title">¡Vamos a jugar!</h2>
           <div class="activity-grid">
@@ -57,25 +76,31 @@
         </section>
 
         <section id="explore-screen" class="explore-screen" aria-label="Explora la casa de perritos de Doozie" hidden>
-          <div id="house-map-screen" class="house-map-screen">
+          <div id="house-map-screen" class="house-map-screen" hidden>
             <div class="map-heading">
               <div class="map-title-group">
-                <p class="eyebrow">Toda la casita de Doozie</p>
-                <h2>¡Toca una habitación para entrar!</h2>
+                <p class="eyebrow">Mapa rápido de navegación</p>
+                <h2>¡Toca una habitación para ir directo!</h2>
               </div>
-              <div class="companion-picker" role="group" aria-label="Elige con quién explorar">
-                <button class="companion-btn" type="button" data-companion="puggie" aria-pressed="false" aria-label="Explorar con Puggie" title="Puggie">
-                  <img src="./assets/personajes/puggie.png" alt="" aria-hidden="true">
-                  <span>Puggie</span>
+              <div class="map-header-actions">
+                <button id="back-to-dollhouse-button" class="primary-button icon-pill" type="button" data-sound="puerta" aria-label="Volver a la casita 3D abierta">
+                  <img class="button-icon" src="./assets/objetos/casa.png" alt="" aria-hidden="true">
+                  <span>Ver casita abierta</span>
                 </button>
-                <button class="companion-btn" type="button" data-companion="doozie" aria-pressed="false" aria-label="Explorar con Doozie" title="Doozie">
-                  <img src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
-                  <span>Doozie</span>
-                </button>
-                <button class="companion-btn" type="button" data-companion="both" aria-pressed="true" aria-label="Explorar con Doozie y Puggie juntos" title="¡Juntos!">
-                  <img src="./assets/personajes/doozie-despedida.png" alt="" aria-hidden="true">
-                  <span>¡Juntos!</span>
-                </button>
+                <div class="companion-picker" role="group" aria-label="Elige con quién explorar">
+                  <button class="companion-btn" type="button" data-companion="puggie" aria-pressed="false" aria-label="Explorar con Puggie" title="Puggie">
+                    <img src="./assets/personajes/puggie.png" alt="" aria-hidden="true">
+                    <span>Puggie</span>
+                  </button>
+                  <button class="companion-btn" type="button" data-companion="doozie" aria-pressed="false" aria-label="Explorar con Doozie" title="Doozie">
+                    <img src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
+                    <span>Doozie</span>
+                  </button>
+                  <button class="companion-btn" type="button" data-companion="both" aria-pressed="true" aria-label="Explorar con Doozie y Puggie juntos" title="¡Juntos!">
+                    <img src="./assets/personajes/doozie-despedida.png" alt="" aria-hidden="true">
+                    <span>¡Juntos!</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -121,13 +146,22 @@
                       <i class="face-nose"></i>
                       <i class="face-smile"></i>
                     </span>
-                    <button class="map-room dream-room" type="button" data-room="sweet-dream" data-sound="puerta" aria-label="Zona de los dulces sueños con Ensueño">
-                      <span class="room-preview" style="background-image: url('./assets/galeria/dreampup-gallery2.jpg')" aria-hidden="true"></span>
-                      <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/luna.png" alt=""></span>
-                      <img class="room-avatar" src="./assets/personajes/ensueno.png" alt="" aria-hidden="true">
-                      <b>Dulces sueños</b>
-                      <small>Ensueño</small>
-                    </button>
+                    <div class="attic-rooms">
+                      <button class="map-room attic-card" type="button" data-room="doozie-bedroom" data-sound="puerta" aria-label="Habitación de Doozie">
+                        <span class="room-preview" style="background-image: url('./assets/galeria/doozie-sala-oficial.jpg')" aria-hidden="true"></span>
+                        <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/vestido.png" alt=""></span>
+                        <img class="room-avatar" src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
+                        <b>Habitación de Doozie</b>
+                        <small>Piso 3 · Doozie</small>
+                      </button>
+                      <button class="map-room attic-card dream-room" type="button" data-room="sweet-dream" data-sound="puerta" aria-label="Zona de los dulces sueños con Ensueño">
+                        <span class="room-preview" style="background-image: url('./assets/galeria/dreampup-gallery2.jpg')" aria-hidden="true"></span>
+                        <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/luna.png" alt=""></span>
+                        <img class="room-avatar" src="./assets/personajes/ensueno.png" alt="" aria-hidden="true">
+                        <b>Dulces sueños</b>
+                        <small>Piso 3 · Ensueño</small>
+                      </button>
+                    </div>
                   </div>
 
                   <div class="doghouse-collar" aria-hidden="true">
@@ -136,15 +170,8 @@
 
                   <div class="house-body">
                     <div class="floor-group">
-                      <p class="floor-name">PISO DE ARRIBA</p>
+                      <p class="floor-name">PISO 2</p>
                       <div class="floor-rooms">
-                        <button class="map-room" type="button" data-room="doozie-bedroom" data-sound="puerta" aria-label="Habitación de Doozie">
-                          <span class="room-preview" style="background-image: url('./assets/galeria/doozie-sala-oficial.jpg')" aria-hidden="true"></span>
-                          <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/vestido.png" alt=""></span>
-                          <img class="room-avatar" src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
-                          <b>Habitación de Doozie</b>
-                          <small>Doozie</small>
-                        </button>
                         <button class="map-room" type="button" data-room="craft" data-sound="puerta" aria-label="Zona de manualidades con Perricaja">
                           <span class="room-preview" style="background-image: url('./assets/galeria/boxpup-gallery2.jpg')" aria-hidden="true"></span>
                           <span class="room-badge-icon has-game" aria-hidden="true"><img src="./assets/objetos/paleta-pintor.png" alt=""></span>
@@ -152,25 +179,25 @@
                           <b>Manualidades</b>
                           <small>Perricaja</small>
                         </button>
+                        <button class="map-room" type="button" data-room="bubble" data-sound="puerta" aria-label="Zona de burbujas con Brillo de mar">
+                          <span class="room-preview" style="background-image: url('./assets/galeria/seaquin-gallery5.jpg')" aria-hidden="true"></span>
+                          <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/burbujas.png" alt=""></span>
+                          <img class="room-avatar" src="./assets/personajes/brillo-de-mar.png" alt="" aria-hidden="true">
+                          <b>Burbujas</b>
+                          <small>Brillo de mar</small>
+                        </button>
                       </div>
                     </div>
 
                     <button id="map-elevator-button" class="elevator-connector" type="button" data-sound="pop" aria-label="Viajar a una habitación sorpresa con el Perriascensor">
                       <img src="./assets/objetos/huellita.png" alt="" aria-hidden="true">
-                      <span>Perriascensor mágico</span>
+                      <span>Perriascensor central (Pisos 1 · 2 · 3)</span>
                       <img src="./assets/objetos/estrella-brillante.png" alt="" aria-hidden="true">
                     </button>
 
                     <div class="floor-group ground-floor">
-                      <p class="floor-name">PISO DE ABAJO</p>
+                      <p class="floor-name">PISO 1 · PLANTA BAJA</p>
                       <div class="floor-rooms">
-                        <button class="map-room" type="button" data-room="yummy" data-sound="puerta" aria-label="Zona deliciosa con Cremita">
-                          <span class="room-preview" style="background-image: url('./assets/galeria/creampup-gallery3.jpg')" aria-hidden="true"></span>
-                          <span class="room-badge-icon has-game" aria-hidden="true"><img src="./assets/objetos/fresa.png" alt=""></span>
-                          <img class="room-avatar" src="./assets/personajes/cremita.png" alt="" aria-hidden="true">
-                          <b>Zona deliciosa</b>
-                          <small>Cremita</small>
-                        </button>
                         <button class="map-room" type="button" data-room="boogie" data-sound="puerta" aria-label="Zona de baile con Musican">
                           <span class="room-preview" style="background-image: url('./assets/galeria/swaggywaggy-gallery1.jpg')" aria-hidden="true"></span>
                           <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/notas.png" alt=""></span>
@@ -178,13 +205,20 @@
                           <b>Zona de baile</b>
                           <small>Musican</small>
                         </button>
+                        <button class="map-room" type="button" data-room="yummy" data-sound="puerta" aria-label="Zona deliciosa con Cremita">
+                          <span class="room-preview" style="background-image: url('./assets/galeria/creampup-gallery3.jpg')" aria-hidden="true"></span>
+                          <span class="room-badge-icon has-game" aria-hidden="true"><img src="./assets/objetos/fresa.png" alt=""></span>
+                          <img class="room-avatar" src="./assets/personajes/cremita.png" alt="" aria-hidden="true">
+                          <b>Zona deliciosa</b>
+                          <small>Cremita</small>
+                        </button>
                       </div>
                     </div>
 
                     <div class="door-row">
-                      <button id="cruton-surprise-button" class="cruton-door-btn" type="button" data-sound="celebracion" aria-label="Saludar a Crutón y visitar una habitación sorpresa">
+                      <button id="cruton-surprise-button" class="cruton-door-btn" type="button" data-sound="celebracion" aria-label="Saludar a Crutón en la casita">
                         <img src="./assets/personajes/cruton.png" alt="" aria-hidden="true">
-                        <span>¡Hola, Crutón!</span>
+                        <span>¡Buscar a Crutón!</span>
                       </button>
                     </div>
                   </div>
@@ -192,19 +226,12 @@
 
                 <div class="house-outbuildings">
                   <div class="side-tower-roof" aria-hidden="true"><span class="tower-gem"></span></div>
-                  <button class="map-room side-tower" type="button" data-room="bubble" data-sound="puerta" aria-label="Zona de burbujas con Brillo de mar">
-                    <span class="room-preview" style="background-image: url('./assets/galeria/seaquin-gallery5.jpg')" aria-hidden="true"></span>
-                    <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/burbujas.png" alt=""></span>
-                    <img class="room-avatar" src="./assets/personajes/brillo-de-mar.png" alt="" aria-hidden="true">
-                    <b>Burbujas</b>
-                    <small>Brillo de mar</small>
-                  </button>
                   <button class="map-room tail-room" type="button" data-room="game" data-sound="puerta" aria-label="Zona de juegos con Pixelín">
                     <span class="room-preview" style="background-image: url('./assets/galeria/gamepup-gallery2.jpg')" aria-hidden="true"></span>
                     <span class="room-badge-icon" aria-hidden="true"><img src="./assets/objetos/mando.png" alt=""></span>
                     <img class="room-avatar" src="./assets/personajes/pixelin.png" alt="" aria-hidden="true">
-                    <b>Juegos</b>
-                    <small>Pixelín</small>
+                    <b>Zona de juegos</b>
+                    <small>Torre · Pixelín</small>
                   </button>
                 </div>
               </div>
@@ -212,41 +239,49 @@
             </div>
           </div>
 
-          <div id="room-screen" class="room-screen" hidden>
+          <div id="room-screen" class="room-screen">
             <div class="room-heading">
               <div class="room-heading-info">
                 <img id="room-host-thumb" class="room-host-thumb" src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
                 <div>
-                  <p id="room-floor" class="eyebrow">Habitación de la casita</p>
-                  <h2 id="room-title">Nombre de la habitación</h2>
-                  <p id="room-description" class="room-description"></p>
+                  <p id="room-floor" class="eyebrow">Toda la casita · Planta baja</p>
+                  <h2 id="room-title">La casa de perritos de Doozie</h2>
+                  <p id="room-description" class="room-description">Toca cualquier habitación, juguete, perrito o el Perriascensor para recorrer toda la casita.</p>
                 </div>
               </div>
               <div class="room-top-actions">
+                <button id="room-welcome-button" class="soft-button icon-pill" type="button" data-sound="pop" aria-label="Ver bienvenida animada de Doozie y Puggie" title="Bienvenida">
+                  <img class="button-icon" src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
+                  <span>Bienvenida</span>
+                </button>
+                <button id="zoom-toggle-button" class="primary-button icon-pill" type="button" data-sound="pop" aria-label="Acercar cámara a Doozie y Puggie">
+                  <img id="zoom-toggle-icon" class="button-icon" src="./assets/objetos/estrella-brillante.png" alt="" aria-hidden="true">
+                  <span id="zoom-toggle-label">Acercar</span>
+                </button>
                 <button id="companion-cycle-button" class="soft-button icon-pill" type="button" data-sound="pop" aria-label="Cambiar entre Puggie, Doozie o los dos juntos" title="Cambiar personaje">
                   <img id="companion-cycle-img" class="button-icon" src="./assets/personajes/doozie-despedida.png" alt="" aria-hidden="true">
                   <span id="companion-cycle-label">¡Juntos!</span>
                 </button>
-                <button id="elevator-quick-button" class="soft-button icon-pill" type="button" data-sound="puerta" aria-label="Abrir el Perriascensor para ir a otra habitación">
+                <button id="elevator-quick-button" class="soft-button icon-pill" type="button" data-sound="puerta" aria-label="Abrir el Perriascensor para subir o bajar de piso">
                   <img class="button-icon" src="./assets/objetos/huellita.png" alt="" aria-hidden="true">
                   <span>Perriascensor</span>
                 </button>
-                <button id="map-button" class="soft-button icon-pill" type="button" data-sound="puerta" aria-label="Volver al mapa de toda la casita">
+                <button id="map-button" class="soft-button icon-pill" type="button" data-sound="puerta" aria-label="Abrir el mapa rápido de habitaciones">
                   <img class="button-icon" src="./assets/objetos/casa.png" alt="" aria-hidden="true">
-                  <span>Toda la casa</span>
+                  <span>Mapa rápido</span>
                 </button>
               </div>
             </div>
 
             <div class="canvas-wrap">
-              <canvas id="game" width="960" height="540" aria-label="Explora esta habitación de la casita con Doozie y Puggie">
-                Recorre la habitación tocando el piso, los muebles o a los perritos.
+              <canvas id="game" width="960" height="540" aria-label="Casa de perritos de Doozie completa e interconectada">
+                Recorre toda la casita tocando cualquier habitación, mueble, perrito o el Perriascensor.
               </canvas>
               <div id="elevator-overlay" class="elevator-overlay" role="dialog" aria-modal="true" aria-label="Perriascensor: elige a qué habitación ir" hidden>
                 <div class="elevator-panel">
                   <div class="elevator-panel-head">
                     <img src="./assets/objetos/huellita.png" alt="" aria-hidden="true">
-                    <h3>¡Perriascensor! ¿A qué piso vamos?</h3>
+                    <h3>¡Perriascensor! ¿A qué habitación vamos?</h3>
                     <button id="close-elevator" class="soft-button close-circle" type="button" aria-label="Cerrar el Perriascensor">✕</button>
                   </div>
                   <div id="elevator-room-grid" class="elevator-room-grid"></div>
@@ -255,14 +290,14 @@
             </div>
 
             <div class="game-footer">
-              <p class="controls-copy"><strong>Toca los muebles, juguetes o perritos</strong> para jugar con ellos. También puedes usar las flechas y Espacio.</p>
+              <p class="controls-copy"><strong>Arrastra para mirar toda la casita</strong> y <strong>toca cualquier juguete, perrito o el Perriascensor</strong> para jugar.</p>
               <div class="explore-actions">
                 <div class="touch-controls" aria-label="Controles táctiles de movimiento">
-                  <button type="button" data-direction="up" data-sound="none" aria-label="Mover hacia arriba">▲</button>
+                  <button type="button" data-direction="up" data-sound="none" aria-label="Subir en el Perriascensor">▲</button>
                   <div class="touch-row">
-                    <button type="button" data-direction="left" data-sound="none" aria-label="Mover a la izquierda">◀</button>
-                    <button type="button" data-direction="down" data-sound="none" aria-label="Mover hacia abajo">▼</button>
-                    <button type="button" data-direction="right" data-sound="none" aria-label="Mover a la derecha">▶</button>
+                    <button type="button" data-direction="left" data-sound="none" aria-label="Caminar a la izquierda">◀</button>
+                    <button type="button" data-direction="down" data-sound="none" aria-label="Bajar en el Perriascensor">▼</button>
+                    <button type="button" data-direction="right" data-sound="none" aria-label="Caminar a la derecha">▶</button>
                   </div>
                 </div>
                 <button id="interact-button" class="primary-button interact-button" type="button" data-sound="none">¡Jugar aquí!</button>
@@ -349,6 +384,35 @@
 
       <footer class="page-footer">Hecho para patitas felices y pequeños jugadores <span aria-hidden="true">♥</span></footer>
     </main>
+
+    <div id="welcome-cutscene-overlay" class="cutscene-overlay" role="dialog" aria-modal="true" aria-label="Bienvenida animada de Doozie y Puggie" hidden>
+      <div class="cutscene-card">
+        <div class="cutscene-stage">
+          <canvas id="cutscene-canvas" width="960" height="540" aria-label="Escena animada de Doozie y Puggie dando la bienvenida a la casita"></canvas>
+          <video id="cutscene-video" playsinline hidden></video>
+        </div>
+        <div class="cutscene-bar">
+          <div class="cutscene-caption" aria-live="polite">
+            <img id="cutscene-caption-img" src="./assets/personajes/doozie.png" alt="" aria-hidden="true">
+            <div class="cutscene-caption-copy">
+              <b id="cutscene-caption-speaker">Doozie</b>
+              <p id="cutscene-caption-text">¡Hola, hola! ¡Qué alegría verte!</p>
+            </div>
+          </div>
+          <div class="cutscene-actions">
+            <button id="cutscene-replay" class="soft-button icon-pill cutscene-btn" type="button" data-sound="pop" aria-label="Ver bienvenida otra vez">
+              <img class="button-icon" src="./assets/objetos/altavoz.png" alt="" aria-hidden="true">
+              <span>Repetir</span>
+            </button>
+            <button id="cutscene-skip" class="primary-button icon-pill cutscene-btn" type="button" data-sound="puerta" aria-label="Entrar a jugar en la casita">
+              <img class="button-icon" src="./assets/objetos/huellita.png" alt="" aria-hidden="true">
+              <span>¡A jugar!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="./game.js"></script>
   </body>
 </html>
