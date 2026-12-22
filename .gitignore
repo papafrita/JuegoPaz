@@ -3,3 +3,9 @@
 node_modules/
 www/
 *.apk
+
+# Material con derechos de autor: se queda solo en el equipo local (repo publico)
+assets/sonidos/canciones/*.mp3
+assets/colorear/*.jpg
+assets/sonidos/voces/*.mp3
+!assets/sonidos/voces/bienvenida-*.mp3

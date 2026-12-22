@@ -1,4 +1,9 @@
+import { asset } from './audio.js?v=20261221-sfx3';
 import { FLOORS } from './dollhouseWorld.js';
+
+const puppyBeeImg = new Image();
+puppyBeeImg.decoding = 'async';
+puppyBeeImg.src = asset('objetos/props3d/puppy-bee.png');
 
 // Official 5 Hamster Pups palette verified from swaggywaggy-gallery9.jpg
 export const HAMSTER_PUPS_META = [
@@ -265,119 +270,29 @@ export function drawHamsterPupSprite(ctx, x, y, meta, scale = 1, time = 0, { hap
 export function drawPuppyBee(ctx, bee, time) {
   const now = performance.now();
   const happy = now < bee.happyUntil;
-  const wingFlap = Math.sin(time / (happy ? 36 : 55)) * 0.42;
-  const tilt = happy ? Math.sin(time / 90) * 0.25 : Math.sin(time / 480) * 0.08;
+  const bob = Math.sin(time / (happy ? 110 : 280)) * (happy ? 12 : 6);
+  const tilt = happy ? Math.sin(time / 95) * 0.2 : Math.sin(time / 480) * 0.08;
+  const flutter = 1 + Math.sin(time / 65) * 0.04;
 
   ctx.save();
-  ctx.translate(bee.x, bee.y);
-  ctx.scale(bee.facing, 1);
+  ctx.translate(bee.x, bee.y + bob);
+  ctx.scale(bee.facing * flutter, 1 / flutter);
   ctx.rotate(tilt);
 
-  // Soft magical glow behind Puppy Bee
-  ctx.fillStyle = happy ? 'rgba(255, 232, 120, 0.42)' : 'rgba(255, 245, 190, 0.22)';
+  // Soft sunlit fairy glow behind fluffy 3D plush Puppy Bee
+  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, happy ? 78 : 58);
+  g.addColorStop(0, happy ? 'rgba(255, 244, 158, 0.62)' : 'rgba(255, 248, 200, 0.34)');
+  g.addColorStop(1, 'rgba(255, 248, 200, 0)');
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(0, 0, happy ? 64 : 50, 0, Math.PI * 2);
+  ctx.arc(0, 0, happy ? 78 : 58, 0, Math.PI * 2);
   ctx.fill();
 
-  // Translucent swirly fairy wings
-  ctx.save();
-  ctx.translate(-12, -16);
-  ctx.rotate(-0.4 + wingFlap);
-  ctx.fillStyle = 'rgba(235, 252, 255, 0.72)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.ellipse(-12, -14, 24, 14, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(-18, 2, 18, 10, -0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Little brown bee tail tip
-  ctx.fillStyle = '#6f4124';
-  ctx.beginPath();
-  ctx.moveTo(-34, 4);
-  ctx.lineTo(-47, 10);
-  ctx.lineTo(-34, 15);
-  ctx.closePath();
-  ctx.fill();
-
-  // Chubby round yellow bee body clipped for rainbow stripes (exact pixiepup-gallery3.jpg!)
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(0, 2, 38, 34, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffea75';
-  ctx.fill();
-  ctx.clip();
-
-  const stripes = ['#ff746c', '#ffa94d', '#7ee36f', '#72d4ff', '#b983ff'];
-  stripes.forEach((c, i) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(-44, -2 + i * 7.2, 88, 6.2);
-  });
-  ctx.restore();
-
-  // Soft outline
-  ctx.strokeStyle = 'rgba(130, 88, 40, 0.25)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.ellipse(0, 2, 38, 34, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Yellow pom-pom antennae
-  ctx.strokeStyle = '#5a3a26';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(8, -28);
-  ctx.quadraticCurveTo(14, -46, 20, -48);
-  ctx.moveTo(-2, -29);
-  ctx.quadraticCurveTo(-4, -45, 2, -50);
-  ctx.stroke();
-  ctx.fillStyle = '#ffe354';
-  ctx.beginPath();
-  ctx.arc(21, -49, 6.5, 0, Math.PI * 2);
-  ctx.arc(3, -51, 6, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Floppy brown puppy ears
-  ctx.fillStyle = '#754428';
-  ctx.beginPath();
-  ctx.ellipse(-6, -24, 9, 13, 0.4, 0, Math.PI * 2);
-  ctx.ellipse(26, -20, 8, 12, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Sweet smiling puppy face on front
-  ctx.fillStyle = 'rgba(255, 132, 148, 0.55)';
-  ctx.beginPath();
-  ctx.arc(10, -4, 6.5, 0, Math.PI * 2);
-  ctx.arc(31, -4, 5.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = '#3c241b';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.arc(15, -11, 4.2, Math.PI, 0);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(28, -11, 4.2, Math.PI, 0);
-  ctx.stroke();
-
-  ctx.fillStyle = '#e04f75';
-  ctx.beginPath();
-  ctx.arc(22, -6, 3.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#3c241b';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(19.5, -2.5, 3, 0, Math.PI * 0.9);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(24.5, -2.5, 3, Math.PI * 0.1, Math.PI);
-  ctx.stroke();
-
+  if (puppyBeeImg.complete && puppyBeeImg.naturalWidth > 0) {
+    const h = happy ? 116 : 104;
+    const w = (h * puppyBeeImg.naturalWidth) / puppyBeeImg.naturalHeight;
+    ctx.drawImage(puppyBeeImg, -w / 2, -h / 2, w, h);
+  }
   ctx.restore();
 }
 

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "descripcion": "Clips cortos de voz por personaje. Agrega archivos MP3 en assets/sonidos/voces/ y regístralos aquí (o usa scripts/extraer-voces.py con tus episodios).",
+  "personajes": {
+    "doozie": {
+      "saludo": ["doozie-hola.mp3", "doozie-alegria.mp3"],
+      "alegria": ["doozie-alegria.mp3", "bienvenida-05-juntos.mp3"],
+      "vamos": ["bienvenida-05-juntos.mp3"]
+    },
+    "puggie": {
+      "saludo": ["puggie-guau.mp3", "puggie-soy-puggie.mp3"],
+      "alegria": ["puggie-guau.mp3", "bienvenida-04-puggie.mp3"],
+      "vamos": ["bienvenida-04-puggie.mp3", "bienvenida-05-juntos.mp3"]
+    },
+    "juntos": {
+      "saludo": ["bienvenida-05-juntos.mp3", "doozie-hola.mp3"],
+      "alegria": ["bienvenida-05-juntos.mp3", "doozie-alegria.mp3"],
+      "vamos": ["bienvenida-05-juntos.mp3"]
+    },
+    "cremita": { "saludo": [], "alegria": [], "vamos": [] },
+    "perricaja": { "saludo": [], "alegria": [], "vamos": [] },
+    "ensueno": { "saludo": [], "alegria": [], "vamos": [] },
+    "brillo-de-mar": { "saludo": [], "alegria": [], "vamos": [] },
+    "musican": { "saludo": [], "alegria": [], "vamos": [] },
+    "pixelin": { "saludo": [], "alegria": [], "vamos": [] },
+    "hada-canina": { "saludo": [], "alegria": [], "vamos": [] },
+    "cruton": { "saludo": [], "alegria": [], "vamos": [] }
+  }
+}

@@ -3,39 +3,64 @@ import {
   getLastSpoken,
   initVoice,
   playBeeBuzz,
+  playCharacterReaction,
   playDinoHonk,
+  playDoorbellBark,
   playDrumBeat,
   playElevatorDing,
+  playGumballPop,
   playHamsterSqueak,
+  playLullabyBell,
   playMusicalNote,
   playPopcornPop,
+  playRainbowGlissando,
+  playRetroArcade,
   playSound,
   playSparkleChime,
   playSpringBoing,
   say,
-} from './js/audio.js';
+} from './js/audio.js?v=20261221-sfx3';
 import {
   createCritters,
   HAMSTER_PUPS_META,
   hitTestCritters,
   updateCritters,
 } from './js/critters.js';
-import { renderDollhouseWorld } from './js/dollhouseRenderer.js';
+import {
+  getDollhouseCameraTransform,
+  renderDollhouseWorld,
+} from './js/dollhouseRenderer.js?v=20261221-rig4';
+import { getMinigameBadgePosition } from './js/propRenderer.js';
 import {
   ALL_PROPS,
   CRUTON_GREETINGS,
   CRUTON_SPOTS,
   ELEVATOR_SHAFT,
   ELEVATOR_X,
+  EXTERIOR_PROPS,
   FLOORS,
+  GARDEN_MUSHROOMS,
   getCurrentRoomForPlayer,
   getFloorFromY,
   getRoomAtPoint,
   getRoomById,
+  GIANT_FLOWER_TARGETS,
   HOUSE_ROOMS,
+  WALL_PROPS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './js/dollhouseWorld.js';
+import { BubbleSpaGame } from './js/minigames/bubbleSpaGame.js';
+import { ColoringStudioGame } from './js/minigames/coloringGame.js';
+import { DanceMinigame } from './js/minigames/danceGame.js';
+import { GreenhouseMinigame } from './js/minigames/greenhouseGame.js';
+import { PianoMinigame } from './js/minigames/pianoGame.js';
+import { PixelinGames } from './js/minigames/pixelinGames.js';
+import { SmoothieOrdersGame } from './js/minigames/smoothieOrdersGame.js';
+import { StarCatcherGame } from './js/minigames/starCatcherGame.js';
+import { SecretTreehouseRoom } from './js/minigames/treehouseRoom.js';
+import { SpellingGame } from './js/minigames/spellingGame.js';
+import { VetClinicGame } from './js/minigames/vetClinicGame.js';
 import {
   createNpcActors,
   relocateCrutonNpc,
@@ -43,49 +68,116 @@ import {
   updateNpcs,
 } from './js/npcBehavior.js';
 import { ParticleSystem } from './js/particles.js';
+import {
+  getSettings,
+  markWelcomeSeen,
+  onSettingsChange,
+  resetWelcomeFirstTime,
+  shouldAutoPlayWelcome,
+  updateSettings,
+} from './js/settings.js';
+import { WelcomeCutsceneController } from './js/welcomeCutscene.js?v=20261221-rig3';
+import {
+  createWorldPhysics,
+  popGumballAt,
+  updateWorldPhysics,
+} from './js/worldPhysics.js';
+import {
+  createInteractionsState,
+  hitTestInteractiveEffects,
+  triggerExteriorInteraction,
+  triggerGiantFlowerInteraction,
+  triggerMushroomInteraction,
+  triggerPropInteraction,
+  triggerWallInteraction,
+  updateHouseInteractions,
+} from './js/houseInteractions.js';
 
-const VIEW_WIDTH = 960;
-const VIEW_HEIGHT = 540;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
+// ===== DOM REFERENCES =====
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
-const gameMessage = document.querySelector('#game-message');
-const homeButton = document.querySelector('#home-button');
-const minigameNav = document.querySelector('#minigame-nav');
-const menuScreen = document.querySelector('#menu-screen');
-const exploreScreen = document.querySelector('#explore-screen');
-const houseMapScreen = document.querySelector('#house-map-screen');
-const roomScreen = document.querySelector('#room-screen');
-const smoothieScreen = document.querySelector('#smoothie-screen');
-const stickersScreen = document.querySelector('#stickers-screen');
-const interactButton = document.querySelector('#interact-button');
+const titleOverlay = document.querySelector('#title-overlay');
+const playButton = document.querySelector('#play-button');
+const titleWelcomeBtn = document.querySelector('#title-welcome-button');
+const titleSettingsBtn = document.querySelector('#title-settings-button');
+const settingsOverlay = document.querySelector('#settings-overlay');
+const closeSettingsBtn = document.querySelector('#close-settings');
+const setWelcomeEnabled = document.querySelector('#set-welcome-enabled');
+const setChristmasTheme = document.querySelector('#set-christmas-theme');
+const setWelcomeAlways = document.querySelector('#set-welcome-always');
+const setChildName = document.querySelector('#set-child-name');
+const setVoiceEnabled = document.querySelector('#set-voice-enabled');
+const setSfxEnabled = document.querySelector('#set-sfx-enabled');
+const setSpellingHints = document.querySelector('#set-spelling-hints');
+const setWelcomeStatus = document.querySelector('#set-welcome-status');
+const setPreviewWelcomeBtn = document.querySelector('#set-preview-welcome');
+const setResetFirstTimeBtn = document.querySelector('#set-reset-first-time');
+const gameHud = document.querySelector('#game-hud');
+const hudHomeBtn = document.querySelector('#hud-home-btn');
 const repeatButton = document.querySelector('#repeat-button');
-const roomTitle = document.querySelector('#room-title');
-const roomFloorEl = document.querySelector('#room-floor');
-const roomHostThumb = document.querySelector('#room-host-thumb');
+const hudZoomBtn = document.querySelector('#hud-zoom-btn');
+const hudZoomIcon = document.querySelector('#hud-zoom-icon');
+const hudElevatorBtn = document.querySelector('#hud-elevator-btn');
+const gameMessage = document.querySelector('#game-message');
+const hudCharBtn = document.querySelector('#hud-char-btn');
+const hudCharIcon = document.querySelector('#hud-char-icon');
+const characterDrawer = document.querySelector('#character-drawer');
+const characterTrayList = document.querySelector('#character-tray-list');
+const propDrawerShell = document.querySelector('#prop-drawer-shell');
+const hudPropTab = document.querySelector('#hud-prop-tab');
+const propDrawerList = document.querySelector('#prop-drawer-list');
+const propClearBtn = document.querySelector('#prop-clear-btn');
+const dragGhost = document.querySelector('#drag-ghost');
+const dragGhostImg = document.querySelector('#drag-ghost-img');
 const elevatorOverlay = document.querySelector('#elevator-overlay');
 const elevatorRoomGrid = document.querySelector('#elevator-room-grid');
-const companionCycleBtn = document.querySelector('#companion-cycle-button');
-const companionCycleImg = document.querySelector('#companion-cycle-img');
-const companionCycleLabel = document.querySelector('#companion-cycle-label');
-const zoomToggleBtn = document.querySelector('#zoom-toggle-button');
-const zoomToggleIcon = document.querySelector('#zoom-toggle-icon');
-const zoomToggleLabel = document.querySelector('#zoom-toggle-label');
+const smoothieScreen = document.querySelector('#smoothie-screen');
+const coloringScreen = document.querySelector('#coloring-screen');
+const pianoScreen = document.querySelector('#piano-screen');
+const danceScreen = document.querySelector('#dance-screen');
+const greenhouseScreen = document.querySelector('#greenhouse-screen');
+const treehouseScreen = document.querySelector('#treehouse-screen');
+const pixelinScreen = document.querySelector('#pixelin-screen');
+const spaScreen = document.querySelector('#spa-screen');
+const starsScreen = document.querySelector('#stars-screen');
+const vetScreen = document.querySelector('#vet-screen');
+const spellingScreen = document.querySelector('#spelling-screen');
 
-// HiDPI crisp canvas setup (logical 960x540 viewport into giant 3840x2160 world)
+// ===== FULLSCREEN HIDPI CANVAS SETUP =====
+let viewW = window.innerWidth;
+let viewH = window.innerHeight;
+
 function setupCanvasResolution() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(VIEW_WIDTH * dpr);
-  canvas.height = Math.round(VIEW_HEIGHT * dpr);
+  viewW = Math.max(320, window.innerWidth);
+  viewH = Math.max(240, window.innerHeight);
+  const targetW = Math.round(viewW * dpr);
+  const targetH = Math.round(viewH * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 }
 setupCanvasResolution();
 window.addEventListener('resize', setupCanvasResolution);
 
+// ===== VOICE, SOUNDS & AUTO-FADING CAPTION TOAST =====
+let toastTimer = null;
 initVoice((ready) => {
   repeatButton.hidden = !ready;
 });
-repeatButton.addEventListener('click', () => say(getLastSpoken() || gameMessage.textContent));
+repeatButton.addEventListener('click', () => {
+  const spoken = getLastSpoken() || gameMessage.textContent;
+  if (spoken) {
+    showToast(spoken);
+    say(spoken);
+  }
+});
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
@@ -94,43 +186,110 @@ document.addEventListener('click', (event) => {
   if (sound !== 'none') playSound(sound);
 });
 
-const keys = new Set();
-const particles = new ParticleSystem();
+function showToast(text) {
+  if (!text) return;
+  gameMessage.textContent = text;
+  gameMessage.dataset.visible = 'true';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    gameMessage.dataset.visible = 'false';
+  }, 3600);
+}
 
-const COMPANION_ORDER = ['both', 'puggie', 'doozie'];
-const COMPANION_META = {
-  puggie: { label: 'Puggie', img: 'personajes/puggie.png', speak: '¡Vamos a recorrer la casita con Puggie!' },
-  doozie: { label: 'Doozie', img: 'personajes/doozie.png', speak: '¡Vamos a recorrer la casita con Doozie!' },
-  both: { label: '¡Juntos!', img: 'personajes/doozie-despedida.png', speak: '¡Doozie y Puggie recorren la casita juntos!' },
+function setMessage(text, { speak = true, silentToast = false, speakDelayMs = 0 } = {}) {
+  if (!silentToast) showToast(text);
+  else gameMessage.textContent = text;
+  if (speak) say(text, { delayMs: speakDelayMs });
+}
+
+// ===== ROOM-THEMED PROP DRAWER CATALOG (100% LOCAL ASSETS) =====
+const DRAWER_ITEM_DEFS = {
+  fresa: { icon: 'fresa', name: 'fresa', role: 'food' },
+  platano: { icon: 'platano', name: 'plátano', role: 'food' },
+  arandanos: { icon: 'arandanos', name: 'arándanos', role: 'food' },
+  melon: { icon: 'melon', name: 'melón', role: 'food' },
+  sandia: { icon: 'sandia', name: 'sandía', role: 'food' },
+  kiwi: { icon: 'kiwi', name: 'kiwi', role: 'food' },
+  manzana: { icon: 'manzana', name: 'manzana', role: 'food' },
+  uvas: { icon: 'uvas', name: 'uvas', role: 'food' },
+  helado: { icon: 'helado', name: 'helado', role: 'food' },
+  paleta: { icon: 'paleta', name: 'paleta', role: 'food' },
+  vaso: { icon: 'vaso', name: 'batido', role: 'food' },
+  hueso: { icon: 'hueso', name: 'huesito', role: 'food' },
+  mono: { icon: 'mono', name: 'moño', role: 'wear' },
+  flor: { icon: 'flor', name: 'flor', role: 'wear' },
+  tulipan: { icon: 'tulipan', name: 'tulipán', role: 'wear' },
+  estrella: { icon: 'estrella', name: 'estrella', role: 'wear' },
+  'estrella-brillante': { icon: 'estrella-brillante', name: 'estrellita', role: 'wear' },
+  corazon: { icon: 'corazon', name: 'corazón', role: 'wear' },
+  vestido: { icon: 'vestido', name: 'vestido', role: 'wear' },
+  concha: { icon: 'concha', name: 'concha marina', role: 'wear' },
+  globo: { icon: 'globo', name: 'globo', role: 'balloon' },
+  burbujas: { icon: 'burbujas', name: 'burbujas', role: 'bubbles' },
+  notas: { icon: 'notas', name: 'música', role: 'music' },
+  osito: { icon: 'osito', name: 'osito', role: 'toy' },
+  cohete: { icon: 'cohete', name: 'cohete', role: 'toy' },
+  mando: { icon: 'mando', name: 'mando', role: 'toy' },
+  'paleta-pintor': { icon: 'paleta-pintor', name: 'pinturas', role: 'toy' },
+  libros: { icon: 'libros', name: 'cuento', role: 'toy' },
+  mariposa: { icon: 'mariposa', name: 'mariposa', role: 'toy' },
+  arcoiris: { icon: 'arcoiris', name: 'arcoíris', role: 'toy' },
+  luna: { icon: 'luna', name: 'luna', role: 'toy' },
+  nube: { icon: 'nube', name: 'nube', role: 'toy' },
+  sol: { icon: 'sol', name: 'sol', role: 'toy' },
+  gota: { icon: 'gota', name: 'agüita', role: 'toy' },
+  ovillo: { icon: 'ovillo', name: 'estambre', role: 'toy' },
+  huellita: { icon: 'huellita', name: 'huellita', role: 'toy' },
 };
 
-// 3 smooth zoom levels for the giant 5760x3240 dollhouse
+const ROOM_DRAWER_KEYS = {
+  yummy: ['fresa', 'platano', 'sandia', 'helado', 'vaso', 'paleta', 'manzana', 'uvas', 'hueso', 'corazon'],
+  'puppy-patch': ['flor', 'tulipan', 'mariposa', 'globo', 'gota', 'arcoiris', 'sol', 'osito', 'hueso', 'estrella-brillante'],
+  bubble: ['burbujas', 'concha', 'mono', 'vestido', 'estrella-brillante', 'globo', 'corazon', 'flor', 'helado'],
+  craft: ['paleta-pintor', 'arcoiris', 'mono', 'ovillo', 'estrella', 'corazon', 'globo', 'mariposa', 'flor'],
+  boogie: ['globo', 'notas', 'estrella-brillante', 'corazon', 'helado', 'paleta', 'mono', 'osito', 'arcoiris'],
+  'doozie-bedroom': ['osito', 'vestido', 'mono', 'hueso', 'globo', 'corazon', 'libros', 'fresa', 'estrella-brillante'],
+  'sweet-dream': ['osito', 'luna', 'nube', 'libros', 'estrella-brillante', 'corazon', 'globo', 'helado', 'mono'],
+  game: ['mando', 'cohete', 'globo', 'estrella-brillante', 'huellita', 'hueso', 'paleta', 'osito', 'arcoiris'],
+  'elevator-hall': ['globo', 'hueso', 'fresa', 'mono', 'estrella-brillante', 'osito', 'burbujas', 'corazon', 'helado'],
+};
+
+// ===== COMPANION & ZOOM CONFIG =====
+const COMPANION_META = {
+  both: { id: 'both', label: '¡Juntos!', img: 'personajes/doozie-despedida.png', speak: '¡Doozie y Puggie recorren la casita juntos!' },
+  doozie: { id: 'doozie', label: 'Doozie', img: 'personajes/doozie.png', speak: '¡Vamos a recorrer la casita con Doozie!' },
+  puggie: { id: 'puggie', label: 'Puggie', img: 'personajes/puggie.png', speak: '¡Vamos a recorrer la casita con Puggie!' },
+};
+
 const ZOOM_LEVELS = {
-  room: { zoom: 4.2, label: 'Vista: De cerca', next: 'floor', icon: 'objetos/estrella-brillante.png', msg: '¡Acercamos la cámara para explorar cada detalle!' },
-  floor: { zoom: 2.45, label: 'Vista: Piso', next: 'full', icon: 'objetos/arcoiris.png', msg: '¡Mira varias habitaciones conectadas con el Perriascensor!' },
+  room: { zoom: 3.25, label: 'Vista: De cerca', next: 'floor', icon: 'objetos/estrella-brillante.png', msg: '¡Acercamos la cámara para ver cada habitación bien grande!' },
+  floor: { zoom: 2.15, label: 'Vista: Piso', next: 'full', icon: 'objetos/arcoiris.png', msg: '¡Mira varias habitaciones conectadas con el Perriascensor!' },
   full: { zoom: 1.0, label: 'Toda la casa', next: 'room', icon: 'objetos/casa.png', msg: '¡Mira toda la casita gigante de Doozie a la vez!' },
 };
 
-let mode = 'menu';
-let exploreView = 'dollhouse';
-let hintedProp = null;
-let lastRoomHeaderId = '';
+// ===== CORE WALKABLE DOLLHOUSE STATE =====
+const keys = new Set();
+const particles = new ParticleSystem();
+
+let mode = 'title'; // 'title' | 'explore' | 'smoothie' | 'stickers'
+let charDrawerOpen = false;
+let propDrawerOpen = false;
+let activeDrawerRoomId = '';
 let previousFrame = 0;
 let dustTimer = 0;
 let noteIndex = 0;
 let greetingIndex = 0;
 let upDownCooldown = 0;
 let navPlan = null;
-
-// Drag-to-pan pointer tracking
-let dragState = null;
+let dragState = null; // { type: 'pan' | 'toy' | 'drawer-toy', ... }
+let toyUid = 1;
 
 const initialCruton = CRUTON_SPOTS[0];
 
 const state = {
   companion: 'both',
-  zoomMode: 'floor', // 'room' | 'floor' | 'full'
-  camera: { x: ELEVATOR_X, y: FLOORS[1].y - 230, zoom: 2.45, manualPan: false },
+  zoomMode: 'full', // starts at full house behind Title, zooms to 'floor' when Play tapped!
+  camera: { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2, zoom: 1.0, manualPan: false },
   player: {
     x: ELEVATOR_X,
     y: FLOORS[1].y,
@@ -142,6 +301,8 @@ const state = {
     stridePhase: 0,
     facing: 1,
     visualFacing: 1,
+    wornIcon: null,
+    heldIcon: null,
   },
   buddy: {
     x: ELEVATOR_X - 145,
@@ -154,11 +315,16 @@ const state = {
     stridePhase: 0,
     facing: 1,
     visualFacing: 1,
+    wornIcon: null,
+    heldIcon: null,
   },
   elevator: { floor: 1, y: FLOORS[1].y, targetFloor: 1, riding: false, speed: 840 },
   cruton: { ...initialCruton },
   npcs: createNpcActors(initialCruton),
   critters: createCritters(),
+  physics: createWorldPhysics(),
+  ix: createInteractionsState(),
+  worldToys: [],
   isWalking: false,
   buddyWalking: false,
   nearestProp: null,
@@ -167,20 +333,23 @@ const state = {
   danceUntil: 0,
   restingUntil: 0,
   bigJumpUntil: 0,
+  celebrateUntil: 0,
   ideaIndex: 0,
   doctorMode: false,
   shirtDesign: 0,
   woofleStyle: 0,
   dinoVehicle: 0,
   gameWorld: 0,
+  kitchenWindowMode: 0,
   glowCruiseUntil: 0,
   hamsterPopUntil: 0,
   skateAnimUntil: 0,
   storyIndex: 0,
   propAnimations: new Map(),
+  wallAnimations: new Map(),
+  wallToggles: new Map(),
+  exteriorAnimations: new Map(),
 };
-
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function pickNewCrutonSpot(avoidRoomId = '') {
   const candidates = CRUTON_SPOTS.filter((s) => s.roomId !== avoidRoomId);
@@ -189,74 +358,266 @@ function pickNewCrutonSpot(avoidRoomId = '') {
   relocateCrutonNpc(state.npcs.cruton, chosen);
 }
 
-function setMessage(text, { speak = true } = {}) {
-  if (gameMessage.textContent !== text) gameMessage.textContent = text;
-  if (speak) say(text);
+// ===== WELCOME CUTSCENE & PARENT SETTINGS =====
+const welcomeCutscene = new WelcomeCutsceneController({
+  overlay: document.querySelector('#welcome-cutscene-overlay'),
+  canvas: document.querySelector('#cutscene-canvas'),
+  videoEl: document.querySelector('#cutscene-video'),
+  captionImg: document.querySelector('#cutscene-caption-img'),
+  captionSpeaker: document.querySelector('#cutscene-caption-speaker'),
+  captionText: document.querySelector('#cutscene-caption-text'),
+  replayBtn: document.querySelector('#cutscene-replay'),
+  skipBtn: document.querySelector('#cutscene-skip'),
+  onFinish: () => {
+    markWelcomeSeen();
+    syncSettingsUI();
+    if (mode === 'title') startPlayingHouse();
+  },
+});
+
+titleWelcomeBtn.addEventListener('click', () => welcomeCutscene.start());
+
+function syncSettingsUI() {
+  const s = getSettings();
+  if (setWelcomeEnabled) setWelcomeEnabled.checked = s.welcomeEnabled;
+  if (setChristmasTheme) setChristmasTheme.checked = s.christmasTheme;
+  if (setWelcomeAlways) setWelcomeAlways.checked = s.welcomeAlways;
+  if (setChildName && document.activeElement !== setChildName) setChildName.value = s.childName || '';
+  if (setVoiceEnabled) setVoiceEnabled.checked = s.voiceEnabled;
+  if (setSfxEnabled) setSfxEnabled.checked = s.sfxEnabled;
+  if (setSpellingHints) setSpellingHints.checked = s.spellingHints;
+  if (titleWelcomeBtn) titleWelcomeBtn.hidden = !s.welcomeEnabled;
+
+  if (setWelcomeStatus) {
+    if (!s.welcomeEnabled) {
+      setWelcomeStatus.textContent = 'Bienvenida desactivada: al tocar Jugar entrará directo a la casita.';
+    } else if (s.welcomeAlways) {
+      setWelcomeStatus.textContent = 'Se mostrará cada vez que se toque Jugar.';
+    } else if (!s.welcomeSeen) {
+      setWelcomeStatus.textContent = '¡Lista! Se reproducirá automáticamente la próxima vez que toque Jugar.';
+    } else {
+      setWelcomeStatus.textContent = 'Ya se mostró la primera vez. Pulsa "Dejar lista para 1.ª vez" si quieres repetir el estreno.';
+    }
+  }
 }
 
-function updateCompanionUI(speakChange = false) {
-  const meta = COMPANION_META[state.companion];
-  document.querySelectorAll('[data-companion]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.companion === state.companion));
-  });
-  companionCycleImg.src = asset(meta.img);
-  companionCycleLabel.textContent = meta.label;
-  if (speakChange) setMessage(meta.speak);
+function openSettings() {
+  syncSettingsUI();
+  settingsOverlay.hidden = false;
+}
+function closeSettings() {
+  settingsOverlay.hidden = true;
+}
+
+titleSettingsBtn?.addEventListener('click', openSettings);
+closeSettingsBtn?.addEventListener('click', closeSettings);
+settingsOverlay?.addEventListener('click', (e) => {
+  if (e.target === settingsOverlay) closeSettings();
+});
+setWelcomeEnabled?.addEventListener('change', () => updateSettings({ welcomeEnabled: setWelcomeEnabled.checked }));
+setChristmasTheme?.addEventListener('change', () => updateSettings({ christmasTheme: setChristmasTheme.checked }));
+setWelcomeAlways?.addEventListener('change', () => updateSettings({ welcomeAlways: setWelcomeAlways.checked }));
+setChildName?.addEventListener('input', () => updateSettings({ childName: setChildName.value }));
+setVoiceEnabled?.addEventListener('change', () => updateSettings({ voiceEnabled: setVoiceEnabled.checked }));
+setSfxEnabled?.addEventListener('change', () => updateSettings({ sfxEnabled: setSfxEnabled.checked }));
+setSpellingHints?.addEventListener('change', () => updateSettings({ spellingHints: setSpellingHints.checked }));
+setPreviewWelcomeBtn?.addEventListener('click', () => {
+  closeSettings();
+  welcomeCutscene.start();
+});
+setResetFirstTimeBtn?.addEventListener('click', () => {
+  resetWelcomeFirstTime();
+  syncSettingsUI();
+  playSparkleChime();
+});
+onSettingsChange(syncSettingsUI);
+syncSettingsUI();
+
+// ===== HUD & MODE MANAGEMENT =====
+function setCharDrawer(open) {
+  charDrawerOpen = Boolean(open);
+  characterDrawer.dataset.open = String(charDrawerOpen);
+  hudCharBtn.setAttribute('aria-expanded', String(charDrawerOpen));
+  if (charDrawerOpen) refreshCharacterDrawer();
+}
+
+function setPropDrawer(open) {
+  propDrawerOpen = Boolean(open);
+  propDrawerShell.dataset.open = String(propDrawerOpen);
+  hudPropTab.setAttribute('aria-expanded', String(propDrawerOpen));
+  document.body.dataset.propDrawer = propDrawerOpen ? 'open' : 'closed';
 }
 
 function updateZoomUI() {
   const cfg = ZOOM_LEVELS[state.zoomMode];
-  zoomToggleLabel.textContent = cfg.label;
-  zoomToggleIcon.src = asset(cfg.icon);
-  zoomToggleBtn.setAttribute('aria-label', `Cambiar zoom de cámara. Actual: ${cfg.label}`);
+  hudZoomIcon.src = asset(cfg.icon);
+  hudZoomBtn.setAttribute('aria-label', `Cambiar acercamiento de la casita. Actual: ${cfg.label}`);
+  hudZoomBtn.title = cfg.label;
+  hudHomeBtn.setAttribute('aria-label', state.zoomMode === 'full' ? 'Volver al inicio' : 'Ver toda la casita');
 }
 
-document.querySelectorAll('[data-companion]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.companion = btn.dataset.companion;
-    updateCompanionUI(true);
-  });
+function updateCompanionUI(speakChange = false) {
+  const meta = COMPANION_META[state.companion];
+  hudCharIcon.src = asset(meta.img);
+  if (charDrawerOpen) refreshCharacterDrawer();
+  if (speakChange) setMessage(meta.speak);
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  document.body.dataset.screen = mode;
+  titleOverlay.hidden = mode !== 'title';
+  gameHud.hidden = mode !== 'explore';
+  keys.clear();
+  closeElevator();
+
+  if (mode !== 'explore') {
+    setCharDrawer(false);
+    setPropDrawer(false);
+  }
+  if (mode === 'title') {
+    state.zoomMode = 'full';
+    state.camera.manualPan = false;
+    updateZoomUI();
+  }
+}
+
+// ===== MODULAR MINIGAME & SECRET ROOM CONTROLLERS =====
+function returnToDollhouse() {
+  setMode('explore');
+}
+
+const minigames = {
+  smoothie: new SmoothieOrdersGame(smoothieScreen, {
+    onClose: returnToDollhouse,
+    onServeCup: () => {
+      state.worldToys.push(makeWorldToy({ icon: 'vaso', name: 'batido de frutas', role: 'food' }, 3620, FLOORS[1].y, 1));
+      updatePropClearBtn();
+    },
+  }),
+  coloring: new ColoringStudioGame(coloringScreen, { onClose: returnToDollhouse }),
+  piano: new PianoMinigame(pianoScreen, { onClose: returnToDollhouse }),
+  dance: new DanceMinigame(danceScreen, { onClose: returnToDollhouse }),
+  greenhouse: new GreenhouseMinigame(greenhouseScreen, { onClose: returnToDollhouse }),
+  treehouse: new SecretTreehouseRoom(treehouseScreen, { onClose: returnToDollhouse }),
+  pixelin: new PixelinGames(pixelinScreen, { onClose: returnToDollhouse }),
+  spa: new BubbleSpaGame(spaScreen, { onClose: returnToDollhouse }),
+  stars: new StarCatcherGame(starsScreen, { onClose: returnToDollhouse }),
+  vet: new VetClinicGame(vetScreen, { onClose: returnToDollhouse }),
+  spelling: new SpellingGame(spellingScreen, { onClose: returnToDollhouse }),
+};
+
+const MINIGAME_QUICK_LINKS = [
+  { key: 'piano',      icon: 'objetos/props3d/hamster-piano.png', host: 'musican',       label: 'Piano mágico de Musican' },
+  { key: 'dance',      icon: 'objetos/props3d/dance-pad.png',     host: 'musican',       label: '¡A bailar con Musican!' },
+  { key: 'greenhouse', icon: 'objetos/props3d/garden.png',        host: 'hada-canina',   label: 'Invernadero mágico' },
+  { key: 'treehouse',  icon: 'objetos/casa.png',                  host: 'hada-canina',   label: 'La casita secreta del árbol' },
+  { key: 'smoothie',   icon: 'objetos/props3d/blender.png',       host: 'cremita',       label: 'Batidos y pedidos de Cremita' },
+  { key: 'coloring',   icon: 'objetos/paleta-pintor.png',         host: 'perricaja',     label: 'Taller de colorear de Perricaja' },
+  { key: 'pixelin',    icon: 'objetos/mando.png',                 host: 'pixelin',       label: 'Rompecabezas y memoria de Pixelín' },
+  { key: 'spa',        icon: 'objetos/props3d/shell-tub.png',     host: 'brillo-de-mar', label: 'Spa de burbujas de Brillo de mar' },
+  { key: 'stars',      icon: 'objetos/estrella-brillante.png',    host: 'ensueno',       label: 'Cazador de estrellas de Ensueño' },
+  { key: 'vet',        icon: 'objetos/props3d/doctor-kit.png',    host: 'doozie',        label: 'Clínica de doctora perruna' },
+  { key: 'spelling',   icon: 'objetos/libros.png',                host: 'doozie',        label: '¡A deletrear con Doozie!' },
+];
+
+function launchMinigameWithPosition(key) {
+  const prop = ALL_PROPS.find((p) => p.minigame === key);
+  if (prop) {
+    const propFloor = FLOORS[prop.floor];
+    const destX = clamp(prop.standX ?? prop.x, propFloor.minX, propFloor.maxX);
+    const standY = clamp(prop.standY ?? (prop.y + 26), propFloor.yBack, propFloor.yFront);
+    navPlan = null;
+    state.elevator.riding = false;
+    state.player.floor = prop.floor;
+    state.player.x = destX;
+    state.player.y = standY;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.buddy.floor = prop.floor;
+    state.buddy.x = clamp(destX - 110, propFloor.minX, propFloor.maxX);
+    state.buddy.y = clamp(standY + 10, propFloor.yBack, propFloor.yFront);
+    state.zoomMode = 'room';
+    state.camera.manualPan = false;
+    updateZoomUI();
+  }
+  playSparkleChime();
+  openMinigameByKey(key);
+}
+
+function openMinigameByKey(key) {
+  const mg = minigames[key];
+  if (!mg) return;
+  setMode(key);
+  mg.open();
+}
+
+function closeActiveMinigame() {
+  const mg = minigames[mode];
+  if (mg) {
+    mg.close();
+    return true;
+  }
+  return false;
+}
+
+function startPlayingHouse() {
+  state.zoomMode = 'floor';
+  state.camera.manualPan = false;
+  updateZoomUI();
+  setMode('explore');
+  syncPropDrawerForCurrentRoom(true);
+  particles.spawnSparkles(state.player.x, state.player.y - 110, 18);
+  setMessage('¡Toca cualquier habitación, juguete, perrito o el Perriascensor para explorar!');
+}
+
+playButton.addEventListener('click', () => {
+  playSparkleChime();
+  if (shouldAutoPlayWelcome()) {
+    welcomeCutscene.start();
+  } else {
+    startPlayingHouse();
+  }
 });
 
-companionCycleBtn.addEventListener('click', () => {
-  const nextIdx = (COMPANION_ORDER.indexOf(state.companion) + 1) % COMPANION_ORDER.length;
-  state.companion = COMPANION_ORDER[nextIdx];
-  updateCompanionUI(true);
-  particles.spawnSparkles(state.player.x, state.player.y - 90, 14);
+hudHomeBtn.addEventListener('click', () => {
+  if (state.zoomMode !== 'full') {
+    state.zoomMode = 'full';
+    state.camera.manualPan = false;
+    updateZoomUI();
+    setMessage('¡Mira toda la casita gigante de Doozie!');
+  } else {
+    setMode('title');
+  }
 });
 
-zoomToggleBtn.addEventListener('click', () => {
+hudZoomBtn.addEventListener('click', () => {
   state.zoomMode = ZOOM_LEVELS[state.zoomMode].next;
   state.camera.manualPan = false;
   updateZoomUI();
   setMessage(ZOOM_LEVELS[state.zoomMode].msg, { speak: false });
 });
 
-// Gentle mouse wheel zoom on desktop
-canvas.addEventListener('wheel', (event) => {
-  if (mode !== 'explore' || exploreView !== 'dollhouse' || !elevatorOverlay.hidden) return;
-  event.preventDefault();
-  const order = ['full', 'floor', 'room'];
-  const idx = order.indexOf(state.zoomMode);
-  const nextIdx = clamp(idx + (event.deltaY < 0 ? 1 : -1), 0, order.length - 1);
-  if (nextIdx !== idx) {
-    state.zoomMode = order[nextIdx];
-    state.camera.manualPan = false;
-    updateZoomUI();
-  }
-}, { passive: false });
+document.querySelectorAll('[data-back="room"]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setMode('explore');
+    setMessage('¡De vuelta en la casita de Doozie!', { speak: false });
+  });
+});
 
-updateCompanionUI(false);
-updateZoomUI();
-
-// Smart multi-floor 2.5D pathfinder + Perriascensor dispatcher
-function navigateTo(destFloor, destX, destY = null, onArrive = null, { announce = null } = {}) {
+// ===== MULTI-FLOOR 2.5D PATHFINDER + PERRIASCENSOR DISPATCHER =====
+function navigateTo(destFloor, destX, destY = null, onArrive = null, { announce = null, autoZoomRoom = false } = {}) {
   const floorDef = FLOORS[destFloor];
   if (!floorDef) return;
   const clampedX = clamp(destX, floorDef.minX, floorDef.maxX);
   const clampedY = destY == null ? floorDef.y : clamp(destY, floorDef.yBack, floorDef.yFront);
   keys.clear();
   state.camera.manualPan = false;
+
+  if (autoZoomRoom && state.zoomMode === 'full') {
+    state.zoomMode = 'room';
+    updateZoomUI();
+  }
 
   if (state.elevator.riding) {
     state.elevator.targetFloor = destFloor;
@@ -272,11 +633,9 @@ function navigateTo(destFloor, destX, destY = null, onArrive = null, { announce 
   if (announce) setMessage(announce, { speak: false });
 }
 
-function goToRoom(roomId, { zoomMode = null } = {}) {
+function goToRoom(roomId, { zoomMode = 'room' } = {}) {
   const room = getRoomById(roomId);
   if (!room) return;
-  exploreView = 'dollhouse';
-  setExploreView('dollhouse', { silent: true });
   if (zoomMode) {
     state.zoomMode = zoomMode;
     updateZoomUI();
@@ -299,7 +658,7 @@ function goToRoom(roomId, { zoomMode = null } = {}) {
   );
 }
 
-// Perriascensor portrait quick-ride grid
+// ===== PERRIASCENSOR PORTRAIT QUICK-RIDE GRID =====
 function buildElevatorGrid() {
   elevatorRoomGrid.replaceChildren(
     ...HOUSE_ROOMS.map((room) => {
@@ -322,7 +681,7 @@ function buildElevatorGrid() {
       btn.addEventListener('click', () => {
         closeElevator();
         playElevatorDing();
-        goToRoom(room.id);
+        goToRoom(room.id, { zoomMode: 'room' });
       });
       return btn;
     }),
@@ -344,246 +703,310 @@ function closeElevator() {
   elevatorOverlay.hidden = true;
 }
 
-document.querySelector('#elevator-quick-button').addEventListener('click', openElevator);
+hudElevatorBtn.addEventListener('click', openElevator);
 document.querySelector('#close-elevator').addEventListener('click', closeElevator);
 elevatorOverlay.addEventListener('click', (event) => {
   if (event.target === elevatorOverlay) closeElevator();
 });
 
-const houseWorld = document.querySelector('.house-world');
-const shortLandscape = matchMedia('(orientation: landscape) and (max-height: 860px)');
+// ===== BOTTOM CHARACTER & FRIENDS DRAWER =====
+hudCharBtn.addEventListener('click', () => setCharDrawer(!charDrawerOpen));
 
-function fitMap() {
-  if (!houseWorld) return;
-  houseWorld.style.zoom = '';
-  if (!shortLandscape.matches || houseMapScreen.hidden || exploreScreen.hidden) return;
-  for (let pass = 0; pass < 2; pass++) {
-    const zoom = Number(houseWorld.style.zoom || 1);
-    const rect = houseWorld.getBoundingClientRect();
-    const available = window.innerHeight - (rect.top + window.scrollY) - 20;
-    if (rect.height <= available || available < 240) return;
-    houseWorld.style.zoom = String(zoom * (available / rect.height));
+function refreshCharacterDrawer() {
+  const nodes = [];
+
+  // 1. Companion switcher: ¡Juntos!, Doozie, Puggie
+  for (const key of ['both', 'doozie', 'puggie']) {
+    const meta = COMPANION_META[key];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'char-tray-tile';
+    btn.dataset.sound = 'pop';
+    btn.dataset.present = String(state.companion === key);
+    btn.setAttribute('aria-label', `Explorar con ${meta.label}`);
+    btn.title = meta.label;
+    const img = document.createElement('img');
+    img.src = asset(meta.img);
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    btn.append(img);
+    btn.addEventListener('click', () => {
+      state.companion = key;
+      state.bigJumpUntil = performance.now() + 700;
+      state.celebrateUntil = performance.now() + 1800;
+      updateCompanionUI(true);
+      playCharacterReaction(key === 'both' ? 'juntos' : key, 'saludo');
+      particles.spawnConfetti(state.player.x, state.player.y - 120, 18);
+      particles.spawnSparkles(state.player.x, state.player.y - 95, 18);
+    });
+    nodes.push(btn);
   }
+
+  // Subtle vertical white pill divider
+  const divider = document.createElement('span');
+  divider.className = 'char-tray-divider';
+  divider.setAttribute('aria-hidden', 'true');
+  nodes.push(divider);
+
+  // 2. Quick-visit any room host (walks & rides Perriascensor directly to them + zooms in!)
+  for (const room of HOUSE_ROOMS) {
+    if (room.character === 'doozie') continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'char-tray-tile';
+    btn.dataset.sound = 'puerta';
+    btn.dataset.present = 'false';
+    btn.setAttribute('aria-label', `Visitar a ${room.characterName} en ${room.name}`);
+    btn.title = room.characterName;
+    const img = document.createElement('img');
+    img.src = asset(`personajes/${room.character}.png`);
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    btn.append(img);
+    btn.addEventListener('click', () => {
+      setCharDrawer(false);
+      playSparkleChime();
+      particles.spawnSparkles(state.player.x, state.player.y - 110, 16);
+      goToRoom(room.id, { zoomMode: 'room' });
+    });
+    nodes.push(btn);
+  }
+
+  // 3. Find Crutón hide-and-seek button!
+  const crutonBtn = document.createElement('button');
+  crutonBtn.type = 'button';
+  crutonBtn.className = 'char-tray-tile';
+  crutonBtn.dataset.sound = 'celebracion';
+  crutonBtn.dataset.present = 'false';
+  crutonBtn.setAttribute('aria-label', 'Buscar a Crutón en la casita');
+  crutonBtn.title = 'Crutón';
+  const crutonImg = document.createElement('img');
+  crutonImg.src = asset('personajes/cruton.png');
+  crutonImg.alt = '';
+  crutonImg.setAttribute('aria-hidden', 'true');
+  crutonBtn.append(crutonImg);
+  crutonBtn.addEventListener('click', () => {
+    setCharDrawer(false);
+    pickNewCrutonSpot(state.cruton.roomId);
+    const crutonNpc = state.npcs.cruton;
+    state.zoomMode = 'room';
+    updateZoomUI();
+    navigateTo(crutonNpc.floor, crutonNpc.x + 88, crutonNpc.y + 16, () => greetCruton(), {
+      announce: '¡Vamos a buscar a Crutón por la casita!',
+    });
+  });
+  nodes.push(crutonBtn);
+
+  characterTrayList.replaceChildren(...nodes);
+}
+refreshCharacterDrawer();
+
+// ===== RIGHT-EDGE COLLAPSIBLE PROP DRAWER (DRAG OR TAP TOYS STRAIGHT INTO THE WALKABLE HOUSE!) =====
+hudPropTab.addEventListener('click', () => setPropDrawer(!propDrawerOpen));
+
+propClearBtn.addEventListener('click', () => {
+  state.worldToys.forEach((t) => particles.spawnSparkles(t.x, t.y - 40, 8));
+  state.worldToys = [];
+  state.player.wornIcon = null;
+  state.player.heldIcon = null;
+  state.buddy.wornIcon = null;
+  state.buddy.heldIcon = null;
+  Object.values(state.npcs).forEach((n) => {
+    n.wornIcon = null;
+    n.heldIcon = null;
+  });
+  playSparkleChime();
+  updatePropClearBtn();
+  setMessage('¡Todo guardadito y reluciente!');
+});
+
+function updatePropClearBtn() {
+  propClearBtn.hidden = true;
 }
 
-window.addEventListener('resize', fitMap);
-window.addEventListener('load', fitMap);
-
-function updateLiveRoomHeader() {
-  const current = getCurrentRoomForPlayer(state.player.x, state.player.floor);
-  if (current.id === lastRoomHeaderId) return;
-  lastRoomHeaderId = current.id;
-  roomTitle.textContent = current.name;
-  roomFloorEl.textContent = current.floorLabel || `${FLOORS[state.player.floor].name} · Casita abierta`;
-  roomHostThumb.src = asset(`personajes/${current.character}.png`);
-}
-
-function setExploreView(view, { silent = false } = {}) {
-  exploreView = view;
-  houseMapScreen.hidden = mode !== 'explore' || exploreView !== 'map';
-  roomScreen.hidden = mode !== 'explore' || exploreView !== 'dollhouse';
-  closeElevator();
-  window.scrollTo(0, 0);
-  fitMap();
-  keys.clear();
-
-  if (view === 'map') {
-    if (!silent) setMessage('Mapa rápido: ¡toca cualquier habitación para ir directo!');
-  } else {
-    lastRoomHeaderId = '';
-    updateLiveRoomHeader();
-    if (!silent) {
-      particles.spawnSparkles(state.player.x, state.player.y - 95, 16);
-      setMessage('¡Explora la casita gigante! Toca juguetes, arrastra para mirar o usa el Perriascensor.');
-    }
-    updateNearbyHint();
-  }
-}
-
-function setMode(nextMode) {
-  mode = nextMode;
-  document.body.dataset.screen = mode;
-  menuScreen.hidden = mode !== 'menu';
-  exploreScreen.hidden = mode !== 'explore';
-  smoothieScreen.hidden = mode !== 'smoothie';
-  stickersScreen.hidden = mode !== 'stickers';
-  homeButton.hidden = mode === 'menu';
-  minigameNav.hidden = mode === 'menu';
-  minigameNav.querySelectorAll('[data-nav-mode]').forEach((btn) => {
-    btn.setAttribute('aria-current', btn.dataset.navMode === mode ? 'page' : 'false');
-  });
-  keys.clear();
-  closeElevator();
-
-  if (mode === 'explore') setExploreView(exploreView);
-  if (mode === 'menu') setMessage('¡Toca la casita para empezar a explorar!');
-  if (mode === 'smoothie') {
-    clearSmoothie(false);
-    setMessage('¡Elige frutas para el batido de Cremita!');
-  }
-  if (mode === 'stickers') setMessage('¡Haz un dibujo con las pegatinas de Perricaja!');
-}
-
-document.querySelectorAll('[data-mode]').forEach((button) => {
-  button.addEventListener('click', () => {
-    if (button.dataset.mode === 'explore') {
-      exploreView = 'dollhouse';
-      state.zoomMode = 'floor';
-      state.camera.manualPan = false;
-      updateZoomUI();
-    }
-    setMode(button.dataset.mode);
-  });
-});
-
-document.querySelectorAll('[data-nav-mode]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const next = button.dataset.navMode;
-    if (next === 'explore') exploreView = 'dollhouse';
-    setMode(next);
-  });
-});
-
-document.querySelectorAll('[data-room]').forEach((button) => {
-  button.addEventListener('click', () => {
-    goToRoom(button.dataset.room, { zoomMode: 'room' });
-  });
-});
-
-document.querySelector('#back-to-dollhouse-button').addEventListener('click', () => {
-  setExploreView('dollhouse');
-});
-
-document.querySelector('#map-elevator-button').addEventListener('click', () => {
-  playElevatorDing();
-  const pick = HOUSE_ROOMS[Math.floor(Math.random() * HOUSE_ROOMS.length)];
-  goToRoom(pick.id, { zoomMode: 'floor' });
-});
-
-document.querySelector('#cruton-surprise-button').addEventListener('click', () => {
-  pickNewCrutonSpot(state.cruton.roomId);
-  const crutonNpc = state.npcs.cruton;
-  exploreView = 'dollhouse';
-  setExploreView('dollhouse', { silent: true });
-  state.zoomMode = 'room';
-  updateZoomUI();
-  navigateTo(crutonNpc.floor, crutonNpc.x + 88, crutonNpc.y + 16, () => greetCruton(), {
-    announce: '¡Vamos a buscar a Crutón por la casita!',
-  });
-});
-
-homeButton.addEventListener('click', () => setMode('menu'));
-document.querySelector('#map-button').addEventListener('click', () => setExploreView('map'));
-document.querySelectorAll('[data-back="explore"]').forEach((button) => {
-  button.addEventListener('click', () => {
-    exploreView = 'dollhouse';
-    setMode('explore');
-  });
-});
-
-window.volverAtras = () => {
-  if (!elevatorOverlay.hidden) {
-    closeElevator();
-    return;
-  }
-  if (mode === 'menu') return;
-  playSound('puerta');
-  if (mode === 'explore' && exploreView === 'map') {
-    setExploreView('dollhouse');
-  } else {
-    setMode('menu');
-  }
-};
-
-// Keyboard & Touch Controls
-function keyToDirection(key) {
+function makeWorldToy(itemDef, worldX, worldY, floor) {
+  const f = FLOORS[floor] || FLOORS[1];
   return {
-    arrowup: 'ArrowUp', w: 'ArrowUp',
-    arrowdown: 'ArrowDown', s: 'ArrowDown',
-    arrowleft: 'ArrowLeft', a: 'ArrowLeft',
-    arrowright: 'ArrowRight', d: 'ArrowRight',
-  }[key.toLowerCase()];
+    uid: `wtoy-${toyUid++}`,
+    icon: itemDef.icon,
+    name: itemDef.name,
+    role: itemDef.role,
+    floor,
+    x: clamp(worldX, f.minX + 40, f.maxX - 40),
+    y: clamp(worldY, f.yBack, f.yFront),
+    vx: 0,
+    airY: itemDef.role === 'balloon' ? 120 : 48,
+    airVy: itemDef.role === 'balloon' ? -45 : -110,
+    size: itemDef.role === 'balloon' ? 86 : 68,
+    rot: 0,
+    popScale: 0.4,
+  };
 }
 
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !elevatorOverlay.hidden) {
-    closeElevator();
-    return;
-  }
-  if (mode !== 'explore' || exploreView !== 'dollhouse' || !elevatorOverlay.hidden) return;
-  const direction = keyToDirection(event.key);
-  if (direction) {
-    event.preventDefault();
-    state.camera.manualPan = false;
-    if (!state.elevator.riding) navPlan = null;
-    keys.add(direction);
-    return;
-  }
-  if ((event.code === 'Space' || event.key === 'Enter') && !event.repeat) {
-    event.preventDefault();
-    interactNearby();
-  }
-});
+function showDragGhost(src, x, y) {
+  dragGhostImg.src = src;
+  dragGhost.style.left = `${x}px`;
+  dragGhost.style.top = `${y}px`;
+  dragGhost.hidden = false;
+}
+function moveDragGhost(x, y) {
+  dragGhost.style.left = `${x}px`;
+  dragGhost.style.top = `${y}px`;
+}
+function hideDragGhost() {
+  dragGhost.hidden = true;
+}
 
-document.addEventListener('keyup', (event) => {
-  const direction = keyToDirection(event.key);
-  if (direction) keys.delete(direction);
-});
+function syncPropDrawerForCurrentRoom(force = false) {
+  if (!force && activeDrawerRoomId === 'minigames-sidebar') return;
+  activeDrawerRoomId = 'minigames-sidebar';
 
-window.addEventListener('blur', () => keys.clear());
+  propDrawerList.replaceChildren(
+    ...MINIGAME_QUICK_LINKS.map((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prop-drawer-item mg-sidebar-item';
+      btn.dataset.sound = 'puerta';
+      btn.dataset.minigame = item.key;
+      btn.setAttribute('aria-label', `Jugar: ${item.label}`);
+      btn.title = item.label;
 
-function setDirection(direction, pressed) {
-  const key = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[direction];
-  if (pressed) {
-    state.camera.manualPan = false;
-    if (!state.elevator.riding) navPlan = null;
-    keys.add(key);
+      const iconImg = document.createElement('img');
+      iconImg.className = 'mg-sidebar-icon';
+      iconImg.src = asset(item.icon);
+      iconImg.alt = '';
+      iconImg.setAttribute('aria-hidden', 'true');
+
+      const hostBadge = document.createElement('img');
+      hostBadge.className = 'mg-sidebar-host';
+      hostBadge.src = asset(`personajes/${item.host}.png`);
+      hostBadge.alt = '';
+      hostBadge.setAttribute('aria-hidden', 'true');
+
+      btn.append(iconImg, hostBadge);
+      btn.addEventListener('click', () => {
+        launchMinigameWithPosition(item.key);
+      });
+      return btn;
+    }),
+  );
+  propClearBtn.hidden = true;
+}
+
+function handleToyDroppedOnCharacter(toy) {
+  const now = performance.now();
+  const candidates = [];
+  if (state.companion === 'doozie' || state.companion === 'both') {
+    candidates.push({ actor: state.player, name: 'Doozie', h: 232, isNpc: false });
+  }
+  if (state.companion === 'both') {
+    candidates.push({ actor: state.buddy, name: 'Puggie', h: 162, isNpc: false });
+  } else if (state.companion === 'puggie') {
+    candidates.push({ actor: state.player, name: 'Puggie', h: 184, isNpc: false });
+  }
+  for (const npc of Object.values(state.npcs)) {
+    if (npc.character === 'doozie' && (state.companion === 'doozie' || state.companion === 'both')) continue;
+    candidates.push({ actor: npc, name: npc.characterName, h: 195, isNpc: true });
+  }
+
+  let target = null;
+  let best = Infinity;
+  for (const c of candidates) {
+    const d = Math.hypot(toy.x - c.actor.x, toy.y - (c.actor.y - c.h * 0.4));
+    if (d < 145 && d < best) {
+      target = c;
+      best = d;
+    }
+  }
+  if (!target) return false;
+
+  if (target.isNpc) {
+    target.actor.happyUntil = now + 2600;
+    triggerNpcExpression(target.actor, toy.role === 'food' ? 'corazon' : toy.icon, 'happy', 2600);
   } else {
-    keys.delete(key);
+    state.celebrateUntil = now + 2200;
+    state.bigJumpUntil = now + 700;
   }
+
+  if (toy.role === 'food') {
+    playSound('comer');
+    const charId = target.actor.character || (target.name === 'Puggie' ? 'puggie' : 'doozie');
+    const spoke = playCharacterReaction(charId, 'alegria');
+    particles.spawnEmojiBurst('corazon', target.actor.x, target.actor.y - target.h * 0.75, 6, 170);
+    particles.spawnSparkles(target.actor.x, target.actor.y - target.h * 0.6, 14);
+    setMessage(`¡Mmm, qué rico! ¡A ${target.name} le encantó comer ${toy.name}!`, { speakDelayMs: spoke ? 850 : 0 });
+    return true;
+  }
+  if (toy.role === 'wear') {
+    target.actor.wornIcon = toy.icon;
+    playSound('ropa');
+    playSound('magia', { volumeScale: 0.75 });
+    particles.spawnConfetti(target.actor.x, target.actor.y - target.h * 0.85, 22);
+    setMessage(`¡Qué bonito! ¡${target.name} se puso ${toy.name}!`);
+    return true;
+  }
+  target.actor.heldIcon = toy.icon;
+  playSound('pop');
+  playSound('risa', { volumeScale: 0.75 });
+  particles.spawnSparkles(target.actor.x, target.actor.y - target.h * 0.55, 16);
+  setMessage(`¡Hurra! ¡${target.name} está jugando con ${toy.name}!`);
+  return true;
 }
 
-for (const button of document.querySelectorAll('[data-direction]')) {
-  const direction = button.dataset.direction;
-  button.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    setDirection(direction, true);
-  });
-  for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    button.addEventListener(eventName, () => setDirection(direction, false));
+function findWorldToyAt(x, y) {
+  for (let i = state.worldToys.length - 1; i >= 0; i--) {
+    const t = state.worldToys[i];
+    const ty = t.y - t.airY - t.size * 0.42;
+    if (Math.hypot(x - t.x, y - ty) < t.size * 0.78) return t;
   }
+  return null;
 }
 
-interactButton.addEventListener('click', interactNearby);
-
+// ===== CAMERA & COORDINATE CONVERSION =====
 function screenToWorld(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  const sx = ((clientX - rect.left) / rect.width) * VIEW_WIDTH;
-  const sy = ((clientY - rect.top) / rect.height) * VIEW_HEIGHT;
-  const baseScale = VIEW_WIDTH / WORLD_WIDTH;
-  const scale = baseScale * state.camera.zoom;
-  const tx = VIEW_WIDTH / 2 - state.camera.x * scale;
-  const ty = VIEW_HEIGHT / 2 - state.camera.y * scale;
-  return { x: (sx - tx) / scale, y: (sy - ty) / scale };
+  const lx = ((clientX - rect.left) / rect.width) * viewW;
+  const ly = ((clientY - rect.top) / rect.height) * viewH;
+  const t = getDollhouseCameraTransform(viewW, viewH, state.camera);
+  return { x: (lx - t.tx) / t.scale, y: (ly - t.ty) / t.scale };
 }
 
 function clampCamera() {
-  const halfVisibleW = WORLD_WIDTH / (2 * state.camera.zoom);
-  const halfVisibleH = WORLD_HEIGHT / (2 * state.camera.zoom);
-  state.camera.x = clamp(state.camera.x, halfVisibleW, WORLD_WIDTH - halfVisibleW);
-  state.camera.y = clamp(state.camera.y, halfVisibleH, WORLD_HEIGHT - halfVisibleH);
+  const { scale } = getDollhouseCameraTransform(viewW, viewH, state.camera);
+  const halfVisW = viewW / (2 * scale);
+  const halfVisH = viewH / (2 * scale);
+  if (halfVisW >= WORLD_WIDTH / 2) state.camera.x = WORLD_WIDTH / 2;
+  else state.camera.x = clamp(state.camera.x, halfVisW, WORLD_WIDTH - halfVisW);
+  if (halfVisH >= WORLD_HEIGHT / 2) state.camera.y = WORLD_HEIGHT / 2;
+  else state.camera.y = clamp(state.camera.y, halfVisH, WORLD_HEIGHT - halfVisH);
 }
 
 function isHostVisible(room) {
   return !(room.character === 'doozie' && (state.companion === 'doozie' || state.companion === 'both'));
 }
 
-// Unified Touch/Mouse Pointer Handling: Drag (>12px) = Pan camera freely | Tap (<12px) = Walk/Play/Ride!
+// ===== POINTER INPUT: DRAG TOYS, DRAG-PAN CAMERA, OR TAP TO WALK & PLAY! =====
 canvas.addEventListener('pointerdown', (event) => {
-  if (mode !== 'explore' || exploreView !== 'dollhouse' || !elevatorOverlay.hidden) return;
+  if (mode !== 'explore' || !elevatorOverlay.hidden) return;
   canvas.setPointerCapture(event.pointerId);
+  const pt = screenToWorld(event.clientX, event.clientY);
+
+  // Check if grabbing an existing loose toy placed from the Right Prop Drawer
+  const hitToy = findWorldToyAt(pt.x, pt.y);
+  if (hitToy) {
+    dragState = {
+      type: 'toy',
+      toy: hitToy,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    return;
+  }
+
   dragState = {
+    type: 'pan',
     pointerId: event.pointerId,
     startX: event.clientX,
     startY: event.clientY,
@@ -599,26 +1022,155 @@ canvas.addEventListener('pointermove', (event) => {
   const dy = event.clientY - dragState.startY;
   if (!dragState.moved && Math.hypot(dx, dy) > 12) {
     dragState.moved = true;
+    if (dragState.type === 'toy') playSound('toque');
   }
-  if (dragState.moved && state.camera.zoom > 1.04) {
-    const rect = canvas.getBoundingClientRect();
-    const worldPerCssPx = WORLD_WIDTH / (rect.width * state.camera.zoom);
+
+  if (!dragState.moved) return;
+
+  if (dragState.type === 'toy') {
+    const pt = screenToWorld(event.clientX, event.clientY);
+    const roomAt = getRoomAtPoint(pt.x, pt.y);
+    const fl = roomAt ? roomAt.floor : getFloorFromY(pt.y);
+    const f = FLOORS[fl] || FLOORS[1];
+    dragState.toy.floor = fl;
+    dragState.toy.x = clamp(pt.x, f.minX + 30, f.maxX - 30);
+    dragState.toy.y = clamp(pt.y + 30, f.yBack, f.yFront);
+    dragState.toy.airY = 24;
+  } else if (dragState.type === 'pan' && state.camera.zoom > 1.04) {
+    const { scale } = getDollhouseCameraTransform(viewW, viewH, state.camera);
     state.camera.manualPan = true;
-    state.camera.x = dragState.camStartX - dx * worldPerCssPx;
-    state.camera.y = dragState.camStartY - dy * worldPerCssPx;
+    state.camera.x = dragState.camStartX - dx / scale;
+    state.camera.y = dragState.camStartY - dy / scale;
     clampCamera();
   }
 });
 
+canvas.addEventListener('pointerup', (event) => {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const ctxNow = dragState;
+  dragState = null;
+
+  if (ctxNow.type === 'toy') {
+    const toy = ctxNow.toy;
+    if (ctxNow.moved) {
+      const drawerRect = propDrawerShell.getBoundingClientRect();
+      if (propDrawerOpen && event.clientX > drawerRect.left + 54) {
+        state.worldToys = state.worldToys.filter((t) => t !== toy);
+        playSound('pop');
+        updatePropClearBtn();
+        return;
+      }
+      if (handleToyDroppedOnCharacter(toy)) {
+        state.worldToys = state.worldToys.filter((t) => t !== toy);
+        updatePropClearBtn();
+      } else {
+        playSound('toque');
+        toy.airVy = 110;
+      }
+    } else if (toy.role === 'balloon') {
+      toy.airVy = 390;
+      toy.vx = (Math.random() - 0.5) * 280;
+      playSpringBoing();
+      playMusicalNote(noteIndex++);
+      particles.spawnSparkles(toy.x, toy.y - toy.airY - 35, 12);
+      setMessage('¡Boing! ¡Que no caiga el globo!', { speak: false });
+    } else if (toy.role === 'bubbles') {
+      playSound('pop');
+      particles.spawnInteractiveBubbles(toy.x, toy.y - 50, 7);
+    } else if (toy.role === 'music') {
+      playMusicalNote(noteIndex++);
+      particles.spawnEmojiBurst('notas', toy.x, toy.y - 55, 4, 150);
+    } else {
+      toy.airVy = 260;
+      playSound('pop');
+      particles.spawnSparkles(toy.x, toy.y - 40, 10);
+    }
+    return;
+  }
+
+  if (ctxNow.type === 'pan' && !ctxNow.moved) {
+    handleCanvasTap(event.clientX, event.clientY);
+  }
+});
+
+canvas.addEventListener('pointercancel', () => {
+  dragState = null;
+});
+
+// Gentle mouse wheel zoom on desktop
+canvas.addEventListener('wheel', (event) => {
+  if (mode !== 'explore' || !elevatorOverlay.hidden) return;
+  event.preventDefault();
+  const order = ['full', 'floor', 'room'];
+  const idx = order.indexOf(state.zoomMode);
+  const nextIdx = clamp(idx + (event.deltaY < 0 ? 1 : -1), 0, order.length - 1);
+  if (nextIdx !== idx) {
+    state.zoomMode = order[nextIdx];
+    state.camera.manualPan = false;
+    updateZoomUI();
+  }
+}, { passive: false });
+
+// ===== FULL WALKABLE DOLLHOUSE TAP INTERACTION HANDLER =====
 function handleCanvasTap(clientX, clientY) {
   const { x, y } = screenToWorld(clientX, clientY);
 
   // 1. Pop any floating bubble directly!
-  const popped = particles.popBubbleAt(x, y);
-  if (popped) {
+  if (particles.popBubbleAt(x, y)) {
     playSound('pop');
     playMusicalNote(noteIndex++);
-    setMessage('¡Plop! ¡Explotaste una burbuja brillante!');
+    setMessage('¡Plop! ¡Explotaste una burbuja brillante!', { speak: false });
+    return;
+  }
+
+  // 1a. Pop any rolling/bouncing rooftop gumball directly!
+  const poppedBall = popGumballAt(state.physics, x, y);
+  if (poppedBall) {
+    playGumballPop();
+    particles.addRipple(poppedBall.x, poppedBall.y, poppedBall.col.base);
+    particles.spawnSparkles(poppedBall.x, poppedBall.y, 16, [poppedBall.col.base, poppedBall.col.hi, '#ffffff']);
+    setMessage('¡Plop! ¡Atrapaste una bolita dulce que rodaba por el techo!');
+    return;
+  }
+
+  // 1a1. Tap any spawned floating surprise (sky lanterns, wish orbs, star-popcorns, sea pearls, glow-pops, idea bubble, sky rocket)!
+  if (hitTestInteractiveEffects(x, y, state, particles, setMessage)) {
+    return;
+  }
+
+  // 1a2. Tap any Minigame Portal Badge OR Minigame Prop directly (instant launch, never blocked by roaming NPCs!)
+  let hitMini = null;
+  let hitMiniDist = Infinity;
+  for (const prop of ALL_PROPS) {
+    if (!prop.minigame || !minigames[prop.minigame]) continue;
+    const badge = getMinigameBadgePosition(prop);
+    if (badge) {
+      const db = Math.hypot(x - badge.x, y - badge.y);
+      if (db < 84 && db < hitMiniDist) {
+        hitMini = prop;
+        hitMiniDist = db;
+      }
+    }
+    const bodyY = prop.kind === 'fairy-tree' ? prop.y : prop.y - 88;
+    const dp = Math.hypot(x - prop.x, y - bodyY);
+    if (dp < prop.hitRadius + 56 && dp < hitMiniDist) {
+      hitMini = prop;
+      hitMiniDist = dp;
+    }
+  }
+  if (hitMini) {
+    const propFloor = FLOORS[hitMini.floor];
+    const destX = clamp(hitMini.standX ?? hitMini.x, propFloor.minX, propFloor.maxX);
+    const standY = clamp(hitMini.standY ?? (hitMini.y + 26), propFloor.yBack, propFloor.yFront);
+    particles.addRipple(destX, standY, '#ffe46b');
+    particles.spawnSparkles(hitMini.x, hitMini.y - 90, 14);
+    playSound('toque');
+    navigateTo(hitMini.floor, destX, standY, () => interactWith(hitMini), {
+      announce: hitMini.floor === state.player.floor
+        ? `¡Vamos hacia ${hitMini.label}!`
+        : `¡Subimos al Perriascensor para ir a ${hitMini.label}!`,
+      autoZoomRoom: true,
+    });
     return;
   }
 
@@ -641,7 +1193,7 @@ function handleCanvasTap(clientX, clientY) {
     if (critterHit.kind === 'seaquette') {
       const s = critterHit.target;
       state.critters.seaquettes.forEach((sq) => { sq.happyUntil = now + 2600; });
-      playSound('pop');
+      playSound('burbujas');
       playMusicalNote(0);
       setTimeout(() => playMusicalNote(2), 110);
       setTimeout(() => playMusicalNote(4), 220);
@@ -657,7 +1209,7 @@ function handleCanvasTap(clientX, clientY) {
       wh.happyUntil = now + 2600;
       wh.relocateAt = now + 3200;
       playHamsterSqueak();
-      playSound('logro');
+      playSound('risa', { volumeScale: 0.8 });
       particles.addRipple(wh.x, wh.y, '#ffe46b');
       particles.spawnConfetti(wh.x, wh.y - 45, 22);
       particles.spawnEmojiBurst('corazon', wh.x, wh.y - 45, 6, 180);
@@ -667,7 +1219,7 @@ function handleCanvasTap(clientX, clientY) {
     if (critterHit.kind === 'butterfly') {
       const bf = critterHit.target;
       bf.happyUntil = now + 2400;
-      playSparkleChime();
+      playSound('mariposa');
       particles.addRipple(bf.x, bf.y, '#ff9ec2');
       particles.spawnSparkles(bf.x, bf.y, 14, ['#ff7fb8', '#ffe066', '#72e3f5', '#ffffff']);
       setMessage('¡Mira cómo revolotea feliz la mariposa mágica del jardín!');
@@ -681,6 +1233,7 @@ function handleCanvasTap(clientX, clientY) {
     particles.addRipple(crutonNpc.x, crutonNpc.y, '#ffe46b');
     navigateTo(crutonNpc.floor, crutonNpc.x + 88, crutonNpc.y + 18, () => greetCruton(), {
       announce: '¡Vamos a saludar a Crutón!',
+      autoZoomRoom: true,
     });
     return;
   }
@@ -694,30 +1247,106 @@ function handleCanvasTap(clientX, clientY) {
       particles.addRipple(npc.x, npc.y, '#ff9ec2');
       navigateTo(npc.floor, npc.x - 95, npc.y + 18, () => greetHost(room), {
         announce: `¡Vamos a saludar a ${room.characterName}!`,
+        autoZoomRoom: true,
       });
       return;
     }
   }
 
-  // 4. Tap any of the 32 interactive props (or its floating icon badge!)
+  // 4. Tap any of the 32 interactive floor props!
   let hitProp = null;
   let hitDist = Infinity;
   for (const prop of ALL_PROPS) {
-    const d = Math.hypot(x - prop.x, y - (prop.y - 96));
+    const targetY = prop.kind === 'fairy-tree' ? prop.y : prop.y - 96;
+    const d = Math.hypot(x - prop.x, y - targetY);
     if (d < prop.hitRadius + 46 && d < hitDist) {
       hitProp = prop;
       hitDist = d;
     }
   }
   if (hitProp) {
-    particles.addRipple(hitProp.x, hitProp.y, '#ffffff');
+    particles.addRipple(hitProp.standX ?? hitProp.x, hitProp.standY ?? hitProp.y, '#ffffff');
     const propFloor = FLOORS[hitProp.floor];
-    const standY = clamp(hitProp.y + 26, propFloor.yBack, propFloor.yFront);
-    navigateTo(hitProp.floor, hitProp.x, standY, () => interactWith(hitProp), {
+    const destX = hitProp.standX ?? hitProp.x;
+    const standY = clamp(hitProp.standY ?? (hitProp.y + 26), propFloor.yBack, propFloor.yFront);
+    navigateTo(hitProp.floor, destX, standY, () => interactWith(hitProp), {
       announce: hitProp.floor === state.player.floor
         ? `¡Vamos hacia ${hitProp.label}!`
         : `¡Subimos al Perriascensor para ir a ${hitProp.label}!`,
+      autoZoomRoom: true,
     });
+    return;
+  }
+
+  // 4a. Tap any of the 4 real 3D garden mushrooms!
+  for (const mush of GARDEN_MUSHROOMS) {
+    if (Math.hypot(x - mush.x, y - mush.hitY) < mush.hitRadius) {
+      interactWithMushroom(mush);
+      return;
+    }
+  }
+
+  // 4a2. Tap any of the 3 individual giant 3D garden flowers / leaves!
+  for (const fl of GIANT_FLOWER_TARGETS) {
+    if (Math.hypot(x - fl.x, y - fl.y) < fl.hitRadius) {
+      interactWithGiantFlower(fl);
+      return;
+    }
+  }
+
+  // 4b. Tap any interactive WALL object inside a room!
+  let hitWall = null;
+  let hitWallDist = Infinity;
+  let hitWallX = 0;
+  let hitWallY = 0;
+  for (const wp of WALL_PROPS) {
+    const d1 = Math.hypot(x - wp.x, y - wp.y);
+    if (d1 < wp.hitRadius && d1 < hitWallDist) {
+      hitWall = wp; hitWallDist = d1; hitWallX = wp.x; hitWallY = wp.y;
+    }
+    if (wp.altX != null) {
+      const d2 = Math.hypot(x - wp.altX, y - wp.altY);
+      if (d2 < wp.hitRadius && d2 < hitWallDist) {
+        hitWall = wp; hitWallDist = d2; hitWallX = wp.altX; hitWallY = wp.altY;
+      }
+    }
+  }
+  if (hitWall) {
+    particles.addRipple(hitWallX, hitWallY, '#ffe46b');
+    const wallFloor = FLOORS[hitWall.floor];
+    const alreadyClose = state.player.floor === hitWall.floor && Math.abs(state.player.x - hitWallX) < 340;
+    if (alreadyClose) {
+      interactWithWallProp(hitWall, hitWallX, hitWallY);
+    } else {
+      navigateTo(hitWall.floor, hitWallX, wallFloor.yBack + 24, () => interactWithWallProp(hitWall, hitWallX, hitWallY), {
+        announce: hitWall.floor === state.player.floor
+          ? `¡Vamos a tocar ${hitWall.label}!`
+          : `¡Vamos en el Perriascensor a ver ${hitWall.label}!`,
+        autoZoomRoom: true,
+      });
+    }
+    return;
+  }
+
+  // 4c. Tap any large EXTERIOR house decoration (gumball machine, ears, face, bone, rainbow, clouds, giant flowers, tower!)
+  let hitExt = null;
+  let hitExtDist = Infinity;
+  let hitExtX = 0;
+  let hitExtY = 0;
+  for (const ep of EXTERIOR_PROPS) {
+    const d1 = Math.hypot(x - ep.x, y - ep.y);
+    if (d1 < ep.hitRadius && d1 < hitExtDist) {
+      hitExt = ep; hitExtDist = d1; hitExtX = ep.x; hitExtY = ep.y;
+    }
+    if (ep.altX != null) {
+      const d2 = Math.hypot(x - ep.altX, y - ep.altY);
+      if (d2 < ep.hitRadius && d2 < hitExtDist) {
+        hitExt = ep; hitExtDist = d2; hitExtX = ep.altX; hitExtY = ep.altY;
+      }
+    }
+  }
+  if (hitExt) {
+    interactWithExteriorProp(hitExt, hitExtX, hitExtY);
     return;
   }
 
@@ -746,413 +1375,163 @@ function handleCanvasTap(clientX, clientY) {
   playSound('toque');
   navigateTo(destFloor, destX, destY, () => {
     if (clickedRoom) setMessage(`¡Estamos en ${clickedRoom.name}!`, { speak: false });
-  });
+  }, { autoZoomRoom: Boolean(clickedRoom) });
 }
 
-canvas.addEventListener('pointerup', (event) => {
-  if (!dragState || event.pointerId !== dragState.pointerId) return;
-  const wasDrag = dragState.moved;
-  dragState = null;
-  if (!wasDrag) handleCanvasTap(event.clientX, event.clientY);
-});
-
-canvas.addEventListener('pointercancel', () => {
-  dragState = null;
-});
-
+// ===== GREETINGS & INTERACTION HANDLERS =====
 function greetHost(room) {
   const npc = state.npcs[room.id];
-  npc.happyUntil = performance.now() + 2600;
+  const now = performance.now();
+  npc.happyUntil = now + 2600;
+  state.celebrateUntil = now + 1800;
   triggerNpcExpression(npc, 'corazon', 'happy', 2600);
   const line = room.greetings[greetingIndex % room.greetings.length];
   greetingIndex += 1;
-  playSound('celebracion');
-  playSparkleChime();
+  const spoke = playCharacterReaction(room.character, 'saludo');
   particles.spawnConfetti(npc.x, npc.y - 110, 20);
   particles.spawnEmojiBurst('corazon', npc.x, npc.y - 100, 6, 180);
-  setMessage(line);
+  setMessage(line, { speakDelayMs: spoke ? 950 : 280 });
 }
 
 function greetCruton() {
   const crutonNpc = state.npcs.cruton;
-  crutonNpc.happyUntil = performance.now() + 2600;
+  const now = performance.now();
+  crutonNpc.happyUntil = now + 2600;
+  state.celebrateUntil = now + 1800;
   triggerNpcExpression(crutonNpc, 'estrella-brillante', 'happy', 2600);
   const line = CRUTON_GREETINGS[greetingIndex % CRUTON_GREETINGS.length];
   greetingIndex += 1;
   playSpringBoing();
-  playSound('logro');
-  playSparkleChime();
+  const spoke = playCharacterReaction('cruton', 'saludo');
   particles.spawnConfetti(crutonNpc.x, crutonNpc.y - 95, 24);
   particles.spawnEmojiBurst('estrella-brillante', crutonNpc.x, crutonNpc.y - 95, 7, 190);
-  setMessage(line);
+  setMessage(line, { speakDelayMs: spoke ? 950 : 320 });
 }
 
-function nearestPropOnFloor() {
-  let nearest = null;
-  let nearestDist = Infinity;
-  for (const prop of ALL_PROPS) {
-    if (prop.floor !== state.player.floor) continue;
-    const dist = Math.hypot(state.player.x - prop.x, (state.player.y - prop.y) * 1.4);
-    if (dist < prop.hitRadius + 75 && dist < nearestDist) {
-      nearest = prop;
-      nearestDist = dist;
-    }
-  }
-  return nearest;
+const noteIndexRef = {
+  get current() { return noteIndex; },
+  set current(v) { noteIndex = v; },
+};
+
+function spawnInteractiveWorldToy(itemDef, worldX, worldY, floor) {
+  const toy = makeWorldToy(itemDef, worldX, worldY, floor);
+  toy.airY = 72;
+  toy.airVy = 180;
+  state.worldToys.push(toy);
+  if (state.worldToys.length > 10) state.worldToys.shift();
+  updatePropClearBtn();
 }
 
-function updateNearbyHint() {
-  if (mode !== 'explore' || exploreView !== 'dollhouse') return;
-  const prop = nearestPropOnFloor();
-  state.nearestProp = prop;
-  if (prop) {
-    interactButton.textContent = `¡Usar ${prop.short.toLowerCase()}!`;
-  } else if (Math.abs(state.player.x - ELEVATOR_X) < 145) {
-    interactButton.textContent = '¡Perriascensor!';
-  } else {
-    interactButton.textContent = '¡Jugar aquí!';
-  }
-  if (prop === hintedProp) return;
-  hintedProp = prop;
-  if (prop) {
-    const isPlural = /^(las|los)\s/i.test(prop.label);
-    const labelCap = prop.label.charAt(0).toUpperCase() + prop.label.slice(1);
-    setMessage(`¡Mira! ${labelCap} ${isPlural ? 'están' : 'está'} aquí cerquita.`, { speak: false });
-  }
+function interactWithMushroom(mush) {
+  triggerMushroomInteraction(mush, state, { particles, setMessage });
 }
 
-function interactNearby() {
-  if (mode !== 'explore' || exploreView !== 'dollhouse') return;
-  if (Math.abs(state.player.x - ELEVATOR_X) < 145) {
-    openElevator();
-    return;
-  }
-  const prop = nearestPropOnFloor();
-  if (prop) {
-    interactWith(prop);
-    return;
-  }
-  const room = HOUSE_ROOMS.find((r) => {
-    const npc = state.npcs[r.id];
-    return npc.floor === state.player.floor && isHostVisible(r) && Math.hypot(state.player.x - npc.x, state.player.y - npc.y) < 190;
-  });
-  if (room) {
-    greetHost(room);
-    return;
-  }
-  const crutonNpc = state.npcs.cruton;
-  if (crutonNpc.floor === state.player.floor && Math.hypot(state.player.x - crutonNpc.x, state.player.y - crutonNpc.y) < 175) {
-    greetCruton();
-    return;
-  }
-  setMessage('¡Toca cualquier habitación, juguete o perrito para jugar!');
+function interactWithGiantFlower(fl) {
+  triggerGiantFlowerInteraction(fl, state, { particles, setMessage });
+}
+
+function interactWithWallProp(wp, tapX, tapY) {
+  triggerWallInteraction(wp, tapX, tapY, state, { particles, setMessage, noteIndexRef });
+}
+
+function interactWithExteriorProp(ep, tapX, tapY) {
+  triggerExteriorInteraction(ep, tapX, tapY, state, { particles, setMessage });
 }
 
 function interactWith(prop) {
-  hintedProp = prop;
-  navPlan = null;
-  keys.clear();
-  state.propAnimations.set(prop.id, performance.now() + 900);
-
-  let sound = 'toque';
-  switch (prop.id) {
-    case 'smoothie':
-      sound = 'puerta';
-      setMode('smoothie');
-      break;
-    case 'craft':
-      sound = 'puerta';
-      setMode('stickers');
-      break;
-    // Habitación de Doozie
-    case 'bed':
-      state.restingUntil = performance.now() + 2600;
-      playSparkleChime();
-      particles.spawnEmojiBurst('corazon', prop.x, prop.y - 80, 6, 160);
-      setMessage('¡Qué blandito y brillante es el sofá arcoíris de Doozie! ¡Puggie da su risita feliz!');
-      break;
-    case 'orange-table': {
-      state.ideaIndex = (state.ideaIndex + 1) % 4;
-      const ideaMsgs = [
-        '¡Idea guau-tástica! Doozie dibujó una casita de jengibre en su cuaderno perruno.',
-        '¡Idea guau-tástica! Doozie dibujó una estrella brillante para el jardín.',
-        '¡Idea guau-tástica! Doozie dibujó un corazón gigante para todos sus perritos.',
-        '¡Idea guau-tástica! Doozie dibujó un cohete espacial para jugar con Pixelín.',
-      ];
-      sound = 'logro';
-      playSparkleChime();
-      particles.spawnSparkles(prop.x, prop.y - 90, 16, ['#ff729e', '#ffe05d', '#ff9836', '#ffffff']);
-      particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 95, 5, 170);
-      setMessage(ideaMsgs[state.ideaIndex]);
-      break;
+  if (prop.minigame && minigames[prop.minigame]) {
+    const now = performance.now();
+    state.propAnimations.set(prop.id, now + 1150);
+    state.celebrateUntil = now + 1500;
+    state.bigJumpUntil = now + 680;
+    const hostNpc = state.npcs[prop.roomId];
+    if (hostNpc) {
+      hostNpc.happyUntil = now + 2200;
+      triggerNpcExpression(hostNpc, prop.icon || 'estrella-brillante', 'play', 2400);
     }
-    case 'doctor-kit':
-      state.doctorMode = !state.doctorMode;
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnConfetti(prop.x, prop.y - 95, 18);
-      if (state.doctorMode) {
-        particles.spawnEmojiBurst('corazon', prop.x, prop.y - 90, 6, 180);
-        setMessage('¡Doctora Doozie al cuidado! ¡El estetoscopio escucha latidos muy alegres!');
-      } else {
-        particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 90, 6, 180);
-        setMessage('¡Misión im-perruna-ble! ¡Agentes Doozie y Puggie listos con el hueso de rescate!');
-      }
-      break;
-    case 'wardrobe':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnConfetti(prop.x, prop.y - 105, 22);
-      particles.spawnEmojiBurst('vestido', prop.x, prop.y - 90, 4, 170);
-      particles.spawnEmojiBurst('corazon', prop.x, prop.y - 100, 4, 170);
-      setMessage('¡Tarán! ¡Disfraces mágicos y una rebanada sorpresa de pizza en el bolsito de Puggie!');
-      break;
-    // Zona de los dulces sueños
-    case 'dream-bed':
-      state.restingUntil = performance.now() + 2800;
-      playSparkleChime();
-      particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 90, 6, 170);
-      particles.spawnEmojiBurst('nube', prop.x, prop.y - 85, 5, 150);
-      setMessage('¡Esponjoso, esponjoso y a volar en la cama nube de Ensueño!');
-      break;
-    case 'moon-lamp':
-      sound = 'logro';
-      playSparkleChime();
-      particles.spawnSparkles(prop.x, prop.y - 105, 18, ['#fff49c', '#d5b8ff', '#a8e6ff', '#ffffff']);
-      particles.spawnEmojiBurst('luna', prop.x, prop.y - 105, 4, 150);
-      setMessage('¡La luz de nube y luna llena la habitación de estrellitas tranquilas!');
-      break;
-    case 'popcorn-bowl':
-      sound = 'pop';
-      playPopcornPop();
-      particles.spawnSparkles(prop.x, prop.y - 95, 16, ['#fffbe0', '#ffe36e', '#ff98be', '#ffffff']);
-      particles.spawnEmojiBurst('estrella', prop.x, prop.y - 90, 6, 170);
-      setMessage('¡Pop, pop, pop! ¡Saltaron palomitas estelares mágicas como las del cuerno de Ensueño!');
-      break;
-    case 'storybook': {
-      state.storyIndex = (state.storyIndex + 1) % 3;
-      const stories = [
-        '¡Había una vez una cama nube que volaba sobre estrellas brillantes y dulces sueños!',
-        '¡Había una vez cinco Perritos Hámster que se acurrucaron en la cobijita de Ensueño!',
-        '¡Había una vez una casita de perritos donde todos jugaban y reían juntos!',
-      ];
-      sound = 'logro';
-      playSparkleChime();
-      particles.spawnEmojiBurst('estrella', prop.x, prop.y - 95, 6, 170);
-      particles.spawnEmojiBurst('libros', prop.x, prop.y - 85, 3, 140);
-      setMessage(stories[state.storyIndex]);
-      break;
-    }
-    // Zona de manualidades
-    case 'skateboard':
-      state.skateAnimUntil = performance.now() + 2200;
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnEmojiBurst('arcoiris', prop.x, prop.y - 95, 5, 180);
-      particles.spawnConfetti(prop.x, prop.y - 85, 22);
-      setMessage('¡Yuju! ¡La patineta de cartón de Perricaja pintó rayas de arcoíris con sus ruedas de botón!');
-      break;
-    case 'lantern-stool':
-      sound = 'pop';
-      playSparkleChime();
-      particles.spawnEmojiBurst('mono', prop.x, prop.y - 85, 6, 180);
-      particles.spawnSparkles(prop.x, prop.y - 95, 16, ['#ffe05d', '#ff72a6', '#72e3f5']);
-      setMessage('¡Qué bonito! ¡Encendiste los farolitos brillantes sobre el botón gigante de Perricaja!');
-      break;
-    case 'pompom-stand': {
-      state.shirtDesign = (state.shirtDesign + 1) % 4;
-      const designs = [
-        '¡Camiseta nueva con pompones y cintas onduladas para el desfile!',
-        '¡Camiseta arcoíris súper colorida diseñada con Perricaja!',
-        '¡Camiseta musical con notas brillantes como la de Musican!',
-        '¡Camiseta llena de estrellitas mágicas! ¡Sé tú mismo!',
-      ];
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnConfetti(prop.x, prop.y - 95, 20);
-      particles.spawnSparkles(prop.x, prop.y - 85, 16);
-      setMessage(designs[state.shirtDesign]);
-      break;
-    }
-    // Zona de burbujas
-    case 'bubble-tub':
-      state.bubbleCount = (state.bubbleCount + 1) % 6;
-      sound = state.bubbleCount === 0 ? 'logro' : 'pop';
-      particles.spawnInteractiveBubbles(prop.x, prop.y - 80, 8);
-      setMessage('¡Plop, plop! ¡Toca las burbujas flotantes de Brillo de mar para explotarlas!');
-      break;
-    case 'jellyfish-dryer':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnInteractiveBubbles(prop.x, prop.y - 95, 5);
-      particles.spawnSparkles(prop.x, prop.y - 105, 18, ['#9ff2ff', '#ff98d4', '#fff29c', '#ffffff']);
-      setMessage('¡Fabuloso! ¡El secador medusa y la varita de perla te dieron un brillo mágico marino!');
-      break;
-    case 'fashion-runway':
-      sound = 'logro';
-      playSparkleChime();
-      particles.spawnConfetti(prop.x, prop.y - 100, 26);
-      particles.spawnEmojiBurst('vestido', prop.x, prop.y - 95, 5, 180);
-      particles.spawnEmojiBurst('brillos', prop.x, prop.y - 105, 5, 180);
-      setMessage('¡Aplausos en la pasarela! ¡Comienza el desfile de moda de Brillo de mar!');
-      break;
-    case 'shell-mirror':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnSparkles(prop.x, prop.y - 105, 18, ['#9ff2ff', '#ff9cd1', '#ffe878', '#ffffff']);
-      particles.spawnEmojiBurst('concha', prop.x, prop.y - 95, 4, 150);
-      setMessage('¡Qué estilo marino! ¡El tocador de concha dice que te ves súper brillante!');
-      break;
-    // Jardín de los cachorros
-    case 'garden':
-      state.gardenBlooms = (state.gardenBlooms + 1) % 7;
-      sound = state.gardenBlooms === 0 ? 'logro' : 'pop';
-      playMusicalNote(state.gardenBlooms);
-      particles.spawnEmojiBurst('flor', prop.x, prop.y - 85, 7, 190);
-      particles.spawnEmojiBurst('mariposa', prop.x, prop.y - 110, 4, 210);
-      setMessage(state.gardenBlooms === 0 ? '¡El jardín está repleto de flores cantoras sonrientes!' : '¡La, la, la! ¡Brotó una flor cantora en el jardín de Hada Canina!');
-      break;
-    case 'wish-lantern':
-      state.glowCruiseUntil = performance.now() + 9000;
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnSparkles(prop.x, prop.y - 100, 24, ['#ffe46b', '#ff85b3', '#76f0ff', '#c99eff', '#ffffff']);
-      particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 105, 6, 200);
-      setMessage('¡Pide un deseo! ¡Se encendieron los farolitos y luciérnagas del Crucero brillante!');
-      break;
-    case 'fairy-tree':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnEmojiBurst('mariposa', prop.x, prop.y - 100, 7, 220);
-      particles.spawnSparkles(prop.x, prop.y - 95, 16);
-      setMessage('¡Toc, toc! ¡El columpio de flor se mece y salen mariposas de la casita de Hada Canina!');
-      break;
-    case 'watering-can':
-      state.gardenBlooms = Math.min(state.gardenBlooms + 1, 6);
-      sound = 'pop';
-      playSparkleChime();
-      particles.spawnWaterDrops(prop.x - 55, prop.y - 60, 18);
-      particles.spawnEmojiBurst('flor', 465, 2850, 6, 190);
-      setMessage('¡Chis, chas! ¡Regaste las flores mágicas y brilló la botellita mensajera del jardín!');
-      break;
-    // Zona de baile
-    case 'radio':
-      sound = 'celebracion';
-      state.danceUntil = performance.now() + 4200;
-      playMusicalNote(noteIndex++);
-      particles.spawnEmojiBurst('notas', prop.x, prop.y - 95, 8, 200);
-      particles.spawnConfetti(2070, 2650, 20);
-      setMessage('¡Suenan los discos en la cabina DJ de Musican! ¡A bailar todas las patitas!');
-      break;
-    case 'dance-pad':
-      sound = 'pop';
-      state.danceUntil = performance.now() + 3400;
-      playMusicalNote(noteIndex++);
-      setTimeout(() => playMusicalNote(noteIndex++), 120);
-      particles.spawnSparkles(prop.x, prop.y - 50, 18);
-      particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 80, 5, 170);
-      setMessage('¡Guau, qué pasos de baile en la pista luminosa!');
-      break;
-    case 'drum-sofa':
-      sound = 'pop';
-      state.danceUntil = performance.now() + 3000;
-      playDrumBeat();
-      particles.spawnEmojiBurst('notas', prop.x, prop.y - 95, 7, 190);
-      particles.spawnSparkles(prop.x, prop.y - 80, 16);
-      setMessage('¡Bum, bum, tap! ¡Tocaste la mesita tambor de Musican con mucho ritmo!');
-      break;
-    case 'xylophone':
-      sound = 'celebracion';
-      state.hamsterPopUntil = performance.now() + 3600;
-      state.danceUntil = performance.now() + 3200;
-      playMusicalNote(noteIndex++);
-      setTimeout(() => playMusicalNote(noteIndex++), 120);
-      setTimeout(() => playHamsterSqueak(), 240);
-      particles.spawnEmojiBurst('notas', prop.x, prop.y - 125, 6, 180);
-      particles.spawnSparkles(prop.x, prop.y - 135, 18);
-      setMessage('¡Tin, ton, tan! ¡Los cinco Perritos Hámster saltan felices en los tubos del piano!');
-      break;
-    // Zona deliciosa
-    case 'puppy-fridge':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnEmojiBurst('corazon', prop.x, prop.y - 100, 6, 170);
-      particles.spawnEmojiBurst('estrella', prop.x, prop.y - 95, 5, 160);
-      setMessage('¡Mmm! ¡La casita de jengibre y la nevera perrito de Cremita están listas para cocinar!');
-      break;
-    case 'woofle-bar': {
-      state.woofleStyle = (state.woofleStyle + 1) % 3;
-      const woofles = [
-        '¡Qué rico! ¡Cremita preparó un gofre perruno con crema y fresa!',
-        '¡Yum! ¡Un gofre perruno loco con sandía fresca y chispitas!',
-        '¡Delicioso! ¡Un gofre perruno con glaseado rosa y malvaviscos!',
-      ];
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnEmojiBurst('fresa', prop.x, prop.y - 95, 5, 170);
-      particles.spawnSparkles(prop.x, prop.y - 95, 14);
-      setMessage(woofles[state.woofleStyle]);
-      break;
-    }
-    case 'glow-pops':
-      sound = 'pop';
-      playSparkleChime();
-      particles.spawnEmojiBurst('helado', prop.x, prop.y - 100, 5, 170);
-      particles.spawnEmojiBurst('paleta', prop.x, prop.y - 95, 4, 160);
-      setMessage('¡A revolver con la cuchara perruna! ¡Salieron paletas de algodón brillante y malteadas!');
-      break;
-    // Zona de juegos
-    case 'controller':
-      sound = 'celebracion';
-      playSparkleChime();
-      particles.spawnEmojiBurst('cohete', prop.x, prop.y - 90, 6, 220);
-      particles.spawnSparkles(prop.x, prop.y - 85, 16);
-      setMessage('¡Bip, bop, modo turbo! ¡Tocaste el mando de hueso dorado de Pixelín!');
-      break;
-    case 'arcade-cab': {
-      state.gameWorld = (state.gameWorld + 1) % 4;
-      const worlds = [
-        '¡Viaje al espacio estrellado en la pantalla de Pixelín!',
-        '¡Aventura en la nieve ártica brillante con Pixelín!',
-        '¡Exploración en la selva mágica llena de flores!',
-        '¡Bienvenida al Mundo DinoPerrito! ¡A jugar!',
-      ];
-      sound = 'pop';
-      playMusicalNote(2);
-      setTimeout(() => playMusicalNote(4), 110);
-      setTimeout(() => playMusicalNote(5), 220);
-      particles.spawnEmojiBurst('huellita', prop.x, prop.y - 105, 6, 180);
-      particles.spawnSparkles(prop.x, prop.y - 95, 16);
-      setMessage(worlds[state.gameWorld]);
-      break;
-    }
-    case 'dino-garage': {
-      state.dinoVehicle = (state.dinoVehicle + 1) % 3;
-      const vehicles = [
-        '¡Run, run! ¡Salió el auto dinosaurio morado de carreras de Pixelín!',
-        '¡Pip, pip! ¡La excavadora brontosaurio amarilla lista para ayudar!',
-        '¡Splash! ¡El barquito dinosaurio azul navega a toda velocidad!',
-      ];
-      sound = 'celebracion';
-      playDinoHonk();
-      particles.spawnConfetti(prop.x, prop.y - 95, 18);
-      particles.spawnEmojiBurst('huellita', prop.x, prop.y - 95, 5, 190);
-      setMessage(vehicles[state.dinoVehicle]);
-      break;
-    }
-    case 'game-screen':
-      sound = 'logro';
-      particles.spawnConfetti(prop.x, prop.y - 105, 28);
-      particles.spawnEmojiBurst('estrella-brillante', prop.x, prop.y - 95, 7, 200);
-      setMessage('¡Hurra, campeona! ¡Ganaste el trofeo arcoíris de huellita de Pixelín!');
-      break;
-    default:
-      setMessage(`¡Es muy divertido explorar ${prop.label}!`);
+    particles.spawnSparkles(prop.x, prop.y - 95, 16);
+    openMinigameByKey(prop.minigame);
+    return;
   }
-  playSound(sound);
+
+  triggerPropInteraction(prop, state, {
+    particles,
+    setMessage,
+    spawnWorldToy: spawnInteractiveWorldToy,
+    noteIndexRef,
+  });
 }
 
-// Smooth natural 2.5D kinematic walking (real X+Y depth movement, acceleration, deceleration, smooth turn & stride!)
+function interactNearby() {
+  if (state.nearestProp) {
+    interactWith(state.nearestProp);
+  } else if (Math.abs(state.player.x - ELEVATOR_X) < 210) {
+    openElevator();
+  } else {
+    const cur = getCurrentRoomForPlayer(state.player.x, state.player.floor);
+    if (cur && cur.greetings) greetHost(cur);
+  }
+}
+
+// ===== KEYBOARD & ANDROID BACK SUPPORT =====
+function keyToDirection(key) {
+  return {
+    arrowup: 'ArrowUp', w: 'ArrowUp',
+    arrowdown: 'ArrowDown', s: 'ArrowDown',
+    arrowleft: 'ArrowLeft', a: 'ArrowLeft',
+    arrowright: 'ArrowRight', d: 'ArrowRight',
+  }[key.toLowerCase()];
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    window.volverAtras();
+    return;
+  }
+  if (mode !== 'explore' || !elevatorOverlay.hidden) return;
+  const direction = keyToDirection(event.key);
+  if (direction) {
+    event.preventDefault();
+    state.camera.manualPan = false;
+    if (!state.elevator.riding) navPlan = null;
+    keys.add(direction);
+    return;
+  }
+  if ((event.code === 'Space' || event.key === 'Enter') && !event.repeat) {
+    event.preventDefault();
+    interactNearby();
+  }
+});
+
+document.addEventListener('keyup', (event) => {
+  const direction = keyToDirection(event.key);
+  if (direction) keys.delete(direction);
+});
+
+window.addEventListener('blur', () => keys.clear());
+
+window.volverAtras = () => {
+  if (!elevatorOverlay.hidden) {
+    closeElevator();
+    return;
+  }
+  if (closeActiveMinigame()) {
+    playSound('puerta');
+    return;
+  }
+  if (mode === 'explore') {
+    playSound('puerta');
+    if (state.zoomMode !== 'full') {
+      state.zoomMode = 'full';
+      state.camera.manualPan = false;
+      updateZoomUI();
+    } else {
+      setMode('title');
+    }
+  }
+};
+
+// ===== KINEMATIC 2.5D WALKING, PERRIASCENSOR & WORLD PHYSICS UPDATE =====
 function stepActorWalk2D(actor, desiredVx, desiredVy, delta, floorDef, strideLength = 340) {
   const movingIntent = Math.hypot(desiredVx, desiredVy) > 10;
   const accel = movingIntent ? 10.5 : 13.5;
@@ -1169,9 +1548,7 @@ function stepActorWalk2D(actor, desiredVx, desiredVy, delta, floorDef, strideLen
   actor.y = clamp(actor.y + actor.vy * delta, floorDef.yBack, floorDef.yFront);
   const movedDist = Math.hypot(actor.x - prevX, (actor.y - prevY) * 1.35);
 
-  if (Math.abs(actor.vx) > 22) {
-    actor.facing = actor.vx > 0 ? 1 : -1;
-  }
+  if (Math.abs(actor.vx) > 22) actor.facing = actor.vx > 0 ? 1 : -1;
   actor.visualFacing += (actor.facing - actor.visualFacing) * Math.min(1, delta * 14);
   actor.speedRatio = clamp(Math.hypot(actor.vx, actor.vy * 1.35) / actor.maxSpeed, 0, 1);
 
@@ -1184,18 +1561,49 @@ function stepActorWalk2D(actor, desiredVx, desiredVy, delta, floorDef, strideLen
   return movedDist > 0.5;
 }
 
+function updateWorldToys(delta) {
+  const now = performance.now();
+  for (const toy of state.worldToys) {
+    toy.popScale += (1 - toy.popScale) * Math.min(1, delta * 12);
+    if (dragState?.type === 'toy' && dragState.toy === toy) continue;
+
+    const f = FLOORS[toy.floor] || FLOORS[1];
+    if (toy.role === 'balloon') {
+      toy.airVy -= 190 * delta;
+      toy.airY += toy.airVy * delta;
+      toy.x = clamp(toy.x + toy.vx * delta, f.minX + 40, f.maxX - 40);
+      toy.vx *= Math.exp(-delta * 1.6);
+      if (toy.airY < 14) {
+        toy.airY = 14;
+        toy.airVy = Math.max(135, Math.abs(toy.airVy) * 0.65);
+        toy.vx += (Math.random() - 0.5) * 55;
+      }
+      if (toy.airY > 360) {
+        toy.airY = 360;
+        toy.airVy = -40;
+      }
+      toy.rot = Math.sin(now / 650 + toy.x * 0.01) * 0.12 + clamp(toy.vx / 480, -0.24, 0.24);
+    } else if (toy.airY > 0 || toy.airVy !== 0) {
+      toy.airVy -= 1250 * delta;
+      toy.airY += toy.airVy * delta;
+      if (toy.airY <= 0) {
+        toy.airY = 0;
+        toy.airVy = Math.abs(toy.airVy) > 130 ? Math.abs(toy.airVy) * 0.35 : 0;
+      }
+    }
+  }
+}
+
 function updateDollhouse(delta) {
-  if (mode !== 'explore' || exploreView !== 'dollhouse' || !elevatorOverlay.hidden) return;
   if (upDownCooldown > 0) upDownCooldown -= delta;
 
-  const horizontal = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-  const vertical = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
+  const canControl = mode === 'explore' && elevatorOverlay.hidden;
+  const horizontal = canControl ? Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')) : 0;
+  const vertical = canControl ? Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp')) : 0;
   const floorDef = FLOORS[state.player.floor];
   let desiredVx = 0;
   let desiredVy = 0;
 
-  // Smart Up/Down: inside the central Perriascensor shaft, Up/Down rides between floors;
-  // inside rooms, Up/Down smoothly walks deeper toward the back wall or forward toward the front!
   const inElevatorShaft = Math.abs(state.player.x - ELEVATOR_X) < 195;
   if (vertical !== 0 && inElevatorShaft && upDownCooldown <= 0 && !state.elevator.riding) {
     const nextFloor = clamp(state.player.floor - vertical, 1, 3);
@@ -1264,8 +1672,6 @@ function updateDollhouse(delta) {
       if (dist < 22) {
         const cb = navPlan.onArrive;
         navPlan = null;
-        desiredVx = 0;
-        desiredVy = 0;
         if (cb) cb();
       } else {
         const approach = clamp(dist / 160, 0.3, 1);
@@ -1282,11 +1688,10 @@ function updateDollhouse(delta) {
 
   let moved = false;
   if (!state.elevator.riding) {
-    moved = stepActorWalk2D(state.player, desiredVx, desiredVy, delta, FLOORS[state.player.floor], 360);
+    moved = stepActorWalk2D(state.player, desiredVx, desiredVy, delta, FLOORS[state.player.floor], 255);
   }
   state.isWalking = moved;
 
-  // Keep parked elevator smoothly aligned when player walks past the shaft
   if (!state.elevator.riding && Math.abs(state.player.x - ELEVATOR_X) < 210 && state.elevator.floor !== state.player.floor) {
     const targetY = FLOORS[state.player.floor].y;
     const dy = targetY - state.elevator.y;
@@ -1298,7 +1703,6 @@ function updateDollhouse(delta) {
     }
   }
 
-  // Gentle footstep puffs when walking
   if (state.player.speedRatio > 0.35) {
     dustTimer += delta;
     if (dustTimer > 0.28) {
@@ -1307,7 +1711,6 @@ function updateDollhouse(delta) {
     }
   }
 
-  // Puggie companion walks naturally alongside Doozie in 2.5D (X and Y depth)!
   if (state.companion === 'both' && !state.elevator.riding) {
     const activeFloor = FLOORS[state.player.floor];
     state.buddy.floor = state.player.floor;
@@ -1330,163 +1733,61 @@ function updateDollhouse(delta) {
     }
   }
 
-  // Update autonomous roaming, room interactions, and expressions for all 8 hosts + Crutón + official critters!
+  // Track nearest interactive prop for Space/Enter keyboard play
+  let nearest = null;
+  let nearDist = 185;
+  for (const prop of ALL_PROPS) {
+    if (prop.floor !== state.player.floor) continue;
+    const d = Math.hypot(state.player.x - (prop.standX ?? prop.x), state.player.y - (prop.standY ?? prop.y));
+    if (d < nearDist) {
+      nearest = prop;
+      nearDist = d;
+    }
+  }
+  state.nearestProp = nearest;
+
+  // Turbo speed power-up from Pixelín's bone controller!
+  const turboActive = state.ix?.powerUp?.id === 'turbo' && performance.now() < state.ix.powerUp.until;
+  state.player.maxSpeed = turboActive ? 1040 : 760;
+  state.buddy.maxSpeed = turboActive ? 1000 : 740;
+
   updateNpcs(delta, state, particles);
   updateCritters(delta, performance.now(), state.critters);
+  updateWorldPhysics(state.physics, delta);
+  updateHouseInteractions(delta, performance.now(), state, particles);
+  updateWorldToys(delta);
 
-  // Smooth camera zoom + tracking (respects manual touch/mouse drag-pan!)
-  const targetZoom = ZOOM_LEVELS[state.zoomMode].zoom;
+  // Smooth camera zoom + tracking
+  const targetZoom = mode === 'title' ? 1.0 : ZOOM_LEVELS[state.zoomMode].zoom;
   const smooth = 1 - Math.exp(-delta * 6.0);
   state.camera.zoom += (targetZoom - state.camera.zoom) * smooth;
 
   if (!state.camera.manualPan) {
-    const targetX = state.zoomMode === 'full' ? WORLD_WIDTH / 2 : state.player.x;
-    const targetY = state.zoomMode === 'full' ? WORLD_HEIGHT / 2 : state.player.y - 210;
+    const targetX = mode === 'title' || state.zoomMode === 'full' ? WORLD_WIDTH / 2 : state.player.x;
+    const targetY = mode === 'title' || state.zoomMode === 'full' ? WORLD_HEIGHT / 2 : state.player.y - 210;
     state.camera.x += (targetX - state.camera.x) * smooth;
     state.camera.y += (targetY - state.camera.y) * smooth;
   }
   clampCamera();
 
   particles.update(delta);
-  updateLiveRoomHeader();
-  updateNearbyHint();
+  if (mode === 'explore') syncPropDrawerForCurrentRoom(false);
 }
 
-// ===== EXISTING MINIGAMES (SMOOTHIE & STICKERS) =====
-let smoothieIngredients = [];
-let selectedSticker = { image: 'estrella', name: 'estrella' };
-
-const ingredientList = document.querySelector('#ingredient-list');
-const blender = document.querySelector('#blender');
-
-function cheer(element, className, duration) {
-  element.classList.remove(className);
-  void element.offsetWidth;
-  element.classList.add(className);
-  setTimeout(() => element.classList.remove(className), duration);
-}
-
-function clearSmoothie(showMessage = true) {
-  smoothieIngredients = [];
-  document.querySelector('#cup-fill').style.height = '7%';
-  document.querySelector('#cup-fill').style.background = '#fff1c4';
-  ingredientList.textContent = '¡Tu vaso está listo para algo rico!';
-  document.querySelector('#smoothie-result').hidden = true;
-  if (showMessage) setMessage('¡Vaso limpio y listo! Elige algunas frutas.');
-}
-
-document.querySelectorAll('[data-ingredient]').forEach((button) => {
-  button.addEventListener('click', () => {
-    if (smoothieIngredients.length >= 5) {
-      setMessage('¡Cuántos colores! Ahora toca «¡A mezclar!».');
-      return;
-    }
-    const name = button.querySelector('b').textContent;
-    smoothieIngredients.push({ image: button.dataset.ingredient, color: button.dataset.color, name });
-    const colors = smoothieIngredients.map((item, index) => `${item.color} ${(index / smoothieIngredients.length) * 100}%`).join(', ');
-    const fill = document.querySelector('#cup-fill');
-    fill.style.height = `${Math.min(20 + smoothieIngredients.length * 14, 88)}%`;
-    fill.style.background = `linear-gradient(to top, ${colors})`;
-    ingredientList.replaceChildren(...smoothieIngredients.map((item) => {
-      const image = document.createElement('img');
-      image.src = asset(`objetos/${item.image}.png`);
-      image.alt = item.name;
-      return image;
-    }));
-    document.querySelector('#smoothie-result').hidden = true;
-    cheer(button, 'bounce', 400);
-    setMessage(`¡Añadimos ${name.toLowerCase()}! ¿Qué más ponemos?`);
-  });
-});
-
-document.querySelector('#blend-button').addEventListener('click', () => {
-  if (smoothieIngredients.length === 0) {
-    setMessage('¡Elige una fruta para empezar el batido de Cremita!');
-    return;
-  }
-  cheer(blender, 'blending', 900);
-  setTimeout(() => {
-    playSound('celebracion');
-    cheer(document.querySelector('#smoothie-screen .minigame-host'), 'bounce', 700);
-    const result = document.querySelector('#smoothie-result');
-    result.textContent = '¡Mezcla, mezcla, hurra! ¡A Cremita le encanta tu batido de colores!';
-    result.hidden = false;
-    setMessage('¡Mezcla, mezcla, hurra! ¡Tu batido está listo!');
-  }, 900);
-});
-
-document.querySelector('#clear-smoothie').addEventListener('click', () => clearSmoothie());
-document.querySelector('#serve-smoothie').addEventListener('click', () => {
-  exploreView = 'dollhouse';
-  setMode('explore');
-  goToRoom('yummy', { zoomMode: 'room' });
-  setMessage('Cremita dice: «¡Qué rico! ¡Gracias por prepararlo conmigo!»');
-});
-
-const stickerBoard = document.querySelector('#sticker-board');
-const placedStickers = document.querySelector('#placed-stickers');
-const stickerMessage = document.querySelector('#sticker-message');
-const countWords = ['', 'Una', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho', 'Nueve', 'Diez'];
-
-function setStickerMessage(text) {
-  stickerMessage.textContent = text;
-  say(text);
-}
-
-document.querySelectorAll('[data-sticker]').forEach((button) => {
-  button.addEventListener('click', () => {
-    selectedSticker = { image: button.dataset.sticker, name: button.dataset.name };
-    document.querySelectorAll('[data-sticker]').forEach((choice) => {
-      choice.setAttribute('aria-pressed', String(choice === button));
-    });
-    cheer(button, 'bounce', 400);
-    setStickerMessage(`¡Elegiste ${selectedSticker.name}! Toca tu dibujo para pegarla.`);
-  });
-});
-
-function placeSticker(xPercent, yPercent) {
-  const sticker = document.createElement('img');
-  sticker.className = 'placed-sticker';
-  sticker.src = asset(`objetos/${selectedSticker.image}.png`);
-  sticker.alt = `Pegatina de ${selectedSticker.name}`;
-  sticker.style.left = `${clamp(xPercent, 5, 95)}%`;
-  sticker.style.top = `${clamp(yPercent, 7, 93)}%`;
-  placedStickers.append(sticker);
-  const count = placedStickers.children.length;
-  if (count === 5) {
-    playSound('logro');
-    setStickerMessage('¡Cinco pegatinas! ¡Menuda obra maestra perruna!');
-  } else {
-    playSound('pegatina');
-    if (count < countWords.length) setStickerMessage(`¡${countWords[count]} ${count === 1 ? 'pegatina' : 'pegatinas'}!`);
-  }
-}
-
-stickerBoard.addEventListener('click', (event) => {
-  const rect = stickerBoard.getBoundingClientRect();
-  placeSticker(((event.clientX - rect.left) / rect.width) * 100, ((event.clientY - rect.top) / rect.height) * 100);
-});
-
-stickerBoard.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' || event.code === 'Space') {
-    event.preventDefault();
-    placeSticker(50, 50);
-  }
-});
-
-document.querySelector('#clear-stickers').addEventListener('click', () => {
-  placedStickers.replaceChildren();
-  setStickerMessage('¡Dibujo nuevo, listo para decorar!');
-});
-
+// ===== MAIN 60FPS RENDER LOOP =====
 function render(time) {
   const delta = Math.min((time - previousFrame) / 1000 || 0, 0.05);
   previousFrame = time;
-  if (mode === 'explore' && exploreView === 'dollhouse') {
+
+  if (mode === 'title' || mode === 'explore') {
     updateDollhouse(delta);
-    renderDollhouseWorld(ctx, VIEW_WIDTH, VIEW_HEIGHT, time, state, particles);
+    const draggedToy = dragState?.type === 'toy' ? dragState.toy : null;
+    renderDollhouseWorld(ctx, viewW, viewH, time, state, particles, draggedToy);
   }
   requestAnimationFrame(render);
 }
 
+updateCompanionUI(false);
+updateZoomUI();
+setMode('title');
 requestAnimationFrame(render);

@@ -1,0 +1,77 @@
+Efectos de sonido locales (CC0 1.0 Universal - Dominio Público)
+================================================================
+Todos los clips en esta carpeta provienen de Freesound.org bajo
+licencia Creative Commons Zero (CC0 1.0), recortados y normalizados
+para uso offline en el juego privado La casa de perritos de Doozie.
+
+- toque-1.mp3 : Wooden Click | https://freesound.org/s/321083/ | CC0 1.0
+- toque-2.mp3 : Videogame Menu BUTTON CLICK | https://freesound.org/s/342200/ | CC0 1.0
+- pop-1.mp3 : UI Bubble Pop | https://freesound.org/s/878245/ | CC0 1.0
+- pop-2.mp3 : The Best Bubble Pop Sound For Game and UI | https://freesound.org/s/669918/ | CC0 1.0
+- pop-3.mp3 : Bubble Pop | https://freesound.org/s/411462/ | CC0 1.0
+- pegatina.mp3 : Duct Tape Pull | https://freesound.org/s/848519/ | CC0 1.0
+- puerta.mp3 : 13-WoodDoorOpening.wav | https://freesound.org/s/429146/ | CC0 1.0
+- celebracion-1.mp3 : victory chime | https://freesound.org/s/717771/ | CC0 1.0
+- celebracion-2.mp3 : Win Jingle | https://freesound.org/s/878610/ | CC0 1.0
+- logro-1.mp3 : Triple_Ping_Notification_Sound_Mobile_Optimized | https://freesound.org/s/842513/ | CC0 1.0
+- logro-2.mp3 : UI Toast Notification | https://freesound.org/s/878254/ | CC0 1.0
+- ascensor-1.mp3 : Elevator Ding | https://freesound.org/s/588718/ | CC0 1.0
+- ascensor-2.mp3 : Elevator Ding | https://freesound.org/s/879807/ | CC0 1.0
+- agua-splash-1.mp3 : Water drop / Splash | https://freesound.org/s/410335/ | CC0 1.0
+- agua-splash-2.mp3 : First Person Ball Water Drop Splash | https://freesound.org/s/867498/ | CC0 1.0
+- agua-regar.mp3 : Pouring Water Short Free | https://freesound.org/s/842163/ | CC0 1.0
+- burbujas-1.mp3 : Cartoon Bubble Pop | https://freesound.org/s/882269/ | CC0 1.0
+- burbujas-2.mp3 : mutliple bubbles bursting | https://freesound.org/s/683100/ | CC0 1.0
+- spray.mp3 : Spray Bottle Spritz.wav | https://freesound.org/s/344411/ | CC0 1.0
+- secador.mp3 : Wind Whirl (Small Air Blow) | https://freesound.org/s/719560/ | CC0 1.0
+- soplo.mp3 : Soft Magic Spell Cast Whoosh (Fantasy RPG) | https://freesound.org/s/876167/ | CC0 1.0
+- mezclar.mp3 : Blender4.wav | https://freesound.org/s/198024/ | CC0 1.0
+- nevera.mp3 : Fridge Door Open | https://freesound.org/s/426365/ | CC0 1.0
+- cocina.mp3 : Sizzle.wav | https://freesound.org/s/234124/ | CC0 1.0
+- comer-1.mp3 : Crunch | https://freesound.org/s/528962/ | CC0 1.0
+- comer-2.mp3 : Crunch | https://freesound.org/s/816237/ | CC0 1.0
+- palomitas-1.mp3 : Cartoon Pops Popping | https://freesound.org/s/882266/ | CC0 1.0
+- palomitas-2.mp3 : Pop Corn POP (single) | https://freesound.org/s/792666/ | CC0 1.0
+- dulces-1.mp3 : marbles - 15cm ceramic bowl - shaking bowl ~10% full - ~13mm marbles 03.wav | https://freesound.org/s/448346/ | CC0 1.0
+- dulces-2.mp3 : marble.wav | https://freesound.org/s/334222/ | CC0 1.0
+- interruptor-1.mp3 : Switch Light 06.wav | https://freesound.org/s/348224/ | CC0 1.0
+- interruptor-2.mp3 : Light Switch on | https://freesound.org/s/788643/ | CC0 1.0
+- magia-1.mp3 : Sparkle Burst | https://freesound.org/s/880771/ | CC0 1.0
+- magia-2.mp3 : Celesta Chime Descending | https://freesound.org/s/879801/ | CC0 1.0
+- arcoiris.mp3 : harp glissando | https://freesound.org/s/490831/ | CC0 1.0
+- cuna-1.mp3 : Music Box Chime | https://freesound.org/s/879799/ | CC0 1.0
+- cuna-2.mp3 : Toy Piano Key (G#) | https://freesound.org/s/363161/ | CC0 1.0
+- pagina-1.mp3 : Page Turn | https://freesound.org/s/755981/ | CC0 1.0
+- pagina-2.mp3 : Page Turn 03 | https://freesound.org/s/397550/ | CC0 1.0
+- boing-1.mp3 : Boing 2 | https://freesound.org/s/540790/ | CC0 1.0
+- boing-2.mp3 : Boing.flac | https://freesound.org/s/614749/ | CC0 1.0
+- patineta.mp3 : SkateRolling.wav | https://freesound.org/s/688733/ | CC0 1.0
+- ropa-1.mp3 : Jacket/Cloth Rustle 9 | https://freesound.org/s/494797/ | CC0 1.0
+- ropa-2.mp3 : Whoosh - Plastic Hanger 2 (middle clip) 9 | https://freesound.org/s/802490/ | CC0 1.0
+- crayones-1.mp3 : Pencil Scribble (9) | https://freesound.org/s/761665/ | CC0 1.0
+- crayones-2.mp3 : pencil_start_01.wav | https://freesound.org/s/180444/ | CC0 1.0
+- cintas.mp3 : partypopper.flac | https://freesound.org/s/26349/ | CC0 1.0
+- cuerda.mp3 : Stretch - Short | https://freesound.org/s/676988/ | CC0 1.0
+- error-suave.mp3 : Slide Whistle Up and Down | https://freesound.org/s/882282/ | CC0 1.0
+- tambor-1.mp3 : bongo_lefthand_fingerroll_lowdrum.flac | https://freesound.org/s/620243/ | CC0 1.0
+- tambor-2.mp3 : LP MATADOR BONGO DRUM - MACHO | https://freesound.org/s/579852/ | CC0 1.0
+- tambor-3.mp3 : bongo1.wav | https://freesound.org/s/90239/ | CC0 1.0
+- dj-1.mp3 : Scratch 3x C.wav | https://freesound.org/s/610672/ | CC0 1.0
+- dj-2.mp3 : Scratch.wav | https://freesound.org/s/274129/ | CC0 1.0
+- arcade-1.mp3 : PS1 Pick up SFX 9 | https://freesound.org/s/869696/ | CC0 1.0
+- arcade-2.mp3 : 8-Bit Jump 2 | https://freesound.org/s/277219/ | CC0 1.0
+- arcade-3.mp3 : 8-bit FX_Jump 3 | https://freesound.org/s/871706/ | CC0 1.0
+- auto-1.mp3 : Car horn beep beep two beeps honk honk | https://freesound.org/s/423990/ | CC0 1.0
+- auto-2.mp3 : Beep Beep.mp3 | https://freesound.org/s/394655/ | CC0 1.0
+- ladrido-1.mp3 : Tiny Dog Bark | https://freesound.org/s/813120/ | CC0 1.0
+- ladrido-2.mp3 : Small Dog Bark | https://freesound.org/s/800278/ | CC0 1.0
+- ladrido-3.mp3 : DOGBARK2.mp3 | https://freesound.org/s/588679/ | CC0 1.0
+- ladrido-4.mp3 : Bark 1.wav | https://freesound.org/s/625274/ | CC0 1.0
+- timbre.mp3 : Doorbell ring | https://freesound.org/s/458868/ | CC0 1.0
+- hamster-1.mp3 : Squeaky Toy 7 | https://freesound.org/s/861825/ | CC0 1.0
+- hamster-2.mp3 : Squeeze Toy.mp3 | https://freesound.org/s/240015/ | CC0 1.0
+- abeja.mp3 : Buzzing Insect Short.mp3 | https://freesound.org/s/390733/ | CC0 1.0
+- mariposa.mp3 : WindChimes | https://freesound.org/s/734276/ | CC0 1.0
+- latido.mp3 : Heartbeat.wav | https://freesound.org/s/333483/ | CC0 1.0
+- termometro.mp3 : Digital watch beep | https://freesound.org/s/875010/ | CC0 1.0
+- risa.mp3 : cute giggle.wav | https://freesound.org/s/252218/ | CC0 1.0

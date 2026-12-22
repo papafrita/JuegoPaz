@@ -1,4 +1,4 @@
-import { asset } from './audio.js';
+import { asset } from './audio.js?v=20261221-sfx3';
 
 function loadImg(src) {
   const img = new Image();
@@ -185,6 +185,11 @@ export class ParticleSystem {
       r.alpha -= delta * 1.9;
       if (r.alpha <= 0) this.ripples.splice(i, 1);
     }
+  }
+
+  draw(ctx) {
+    this.drawRipples(ctx);
+    this.drawForeground(ctx);
   }
 
   drawRipples(ctx) {
